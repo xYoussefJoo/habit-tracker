@@ -1,0 +1,164 @@
+﻿using HabitTracker.Application;
+using HabitTracker.Infrastructure;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Identity;
+
+namespace HabitTracker.Api;
+
+public sealed record LoginRequest(string Email, string Password);
+public sealed record MeResponse(Guid Id, string Email);
+
+public static class Endpoints
+{
+    public static void MapApi(this WebApplication app)
+    {
+        var api = app.MapGroup("/api").AddEndpointFilter<AntiforgeryFilter>();
+
+        MapAuth(api.MapGroup("/auth"));
+
+        var secured = api.MapGroup("").RequireAuthorization();
+        MapPlan(secured);
+        MapAreas(secured.MapGroup("/areas"));
+        MapHabits(secured.MapGroup("/habits"));
+        MapTasks(secured.MapGroup("/tasks"));
+        MapSessions(secured.MapGroup("/sessions"));
+    }
+
+    private static void MapSessions(RouteGroupBuilder g)
+    {
+        g.MapPost("/start", async (StartSessionInput input, bool? finishOpen, SessionService s, CancellationToken ct) =>
+            Results.Ok(await s.StartAsync(input, finishOpen ?? false, ct)));
+        g.MapGet("/active", async (SessionService s, CancellationToken ct) =>
+            await s.ActiveAsync(ct) is { } active ? Results.Ok(active) : Results.NoContent());
+        g.MapPost("/{id:guid}/pause", async (Guid id, SessionService s, CancellationToken ct) => Results.Ok(await s.PauseAsync(id, ct)));
+        g.MapPost("/{id:guid}/resume", async (Guid id, SessionService s, CancellationToken ct) => Results.Ok(await s.ResumeAsync(id, ct)));
+        g.MapPost("/{id:guid}/finish", async (Guid id, FinishSessionInput? input, SessionService s, CancellationToken ct) =>
+            Results.Ok(await s.FinishAsync(id, input ?? new FinishSessionInput(null), ct)));
+
+        g.MapGet("", async (DateOnly from, DateOnly to, SessionService s, CancellationToken ct) =>
+            Results.Ok(await s.ListAsync(from, to, ct)));
+        g.MapPost("", async (SessionInput input, bool? force, SessionService s, CancellationToken ct) =>
+        {
+            var session = await s.CreateManualAsync(input, force ?? false, ct);
+            return Results.Created($"/api/sessions/{session.Id}", session);
+        });
+        g.MapPut("/{id:guid}", async (Guid id, SessionInput input, bool? force, SessionService s, CancellationToken ct) =>
+            Results.Ok(await s.UpdateAsync(id, input, force ?? false, ct)));
+        g.MapDelete("/{id:guid}", async (Guid id, SessionService s, CancellationToken ct) =>
+        {
+            await s.DeleteAsync(id, ct);
+            return Results.NoContent();
+        });
+    }
+
+    private static void MapAuth(RouteGroupBuilder g)
+    {
+        g.MapGet("/antiforgery", (HttpContext ctx, IAntiforgery af) =>
+        {
+            AntiforgeryFilter.IssueToken(ctx, af);
+            return Results.NoContent();
+        });
+
+        g.MapPost("/login", async (LoginRequest req, SignInManager<AppUser> signIn) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
+                return Results.Problem("Email and password are required.", statusCode: 400);
+
+            var result = await signIn.PasswordSignInAsync(req.Email.Trim(), req.Password, isPersistent: true, lockoutOnFailure: true);
+            if (result.IsLockedOut)
+                return Results.Problem("Too many failed attempts. Try again in 15 minutes.", statusCode: 429);
+            if (!result.Succeeded)
+                return Results.Problem("Email or password is incorrect.", statusCode: 401);
+
+            return Results.NoContent();
+        }).RequireRateLimiting(RateLimits.Login);
+
+        g.MapPost("/logout", async (SignInManager<AppUser> signIn) =>
+        {
+            await signIn.SignOutAsync();
+            return Results.NoContent();
+        }).RequireAuthorization();
+
+        g.MapGet("/me", (ICurrentUser user, HttpContext ctx) =>
+            Results.Ok(new MeResponse(user.UserId, ctx.User.Identity?.Name ?? ""))).RequireAuthorization();
+    }
+
+    private static void MapPlan(RouteGroupBuilder g)
+    {
+        g.MapGet("/day", async (DateOnly? date, PlanService plan, UserContext me, CancellationToken ct) =>
+            Results.Ok(await plan.GetDayAsync(date ?? await me.TodayAsync(ct), ct)));
+
+        g.MapGet("/week", async (DateOnly? start, PlanService plan, UserContext me, CancellationToken ct) =>
+            Results.Ok(await plan.GetWeekAsync(start ?? await me.TodayAsync(ct), ct)));
+
+        g.MapGet("/settings", async (SettingsService s, CancellationToken ct) => Results.Ok(await s.GetAsync(ct)));
+        g.MapPut("/settings", async (SettingsDto input, SettingsService s, CancellationToken ct) =>
+            Results.Ok(await s.UpdateAsync(input, ct)));
+    }
+
+    private static void MapAreas(RouteGroupBuilder g)
+    {
+        g.MapGet("", async (AreaService s, CancellationToken ct) => Results.Ok(await s.ListAsync(ct)));
+        g.MapPost("", async (AreaInput input, AreaService s, CancellationToken ct) =>
+        {
+            var area = await s.CreateAsync(input, ct);
+            return Results.Created($"/api/areas/{area.Id}", area);
+        });
+        g.MapPut("/{id:guid}", async (Guid id, AreaInput input, AreaService s, CancellationToken ct) =>
+            Results.Ok(await s.UpdateAsync(id, input, ct)));
+        g.MapDelete("/{id:guid}", async (Guid id, AreaService s, CancellationToken ct) =>
+        {
+            await s.DeleteAsync(id, ct);
+            return Results.NoContent();
+        });
+    }
+
+    private static void MapHabits(RouteGroupBuilder g)
+    {
+        g.MapGet("", async (bool? includeArchived, HabitService s, CancellationToken ct) =>
+            Results.Ok(await s.ListAsync(includeArchived ?? false, ct)));
+        g.MapGet("/{id:guid}", async (Guid id, HabitService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        g.MapPost("", async (CreateHabitInput input, HabitService s, CancellationToken ct) =>
+        {
+            var habit = await s.CreateAsync(input, ct);
+            return Results.Created($"/api/habits/{habit.Id}", habit);
+        });
+        g.MapPut("/{id:guid}", async (Guid id, HabitInput input, HabitService s, CancellationToken ct) =>
+            Results.Ok(await s.UpdateAsync(id, input, ct)));
+        g.MapDelete("/{id:guid}", async (Guid id, HabitService s, CancellationToken ct) =>
+        {
+            await s.DeleteAsync(id, ct);
+            return Results.NoContent();
+        });
+        g.MapPost("/{id:guid}/schedule", async (Guid id, ScheduleInput input, HabitService s, CancellationToken ct) =>
+            Results.Ok(await s.AddScheduleAsync(id, input, ct)));
+        g.MapPut("/{id:guid}/entries/{date}", async (Guid id, DateOnly date, EntryInput input, HabitService s, CancellationToken ct) =>
+            Results.Ok(await s.SetEntryAsync(id, date, input, ct)));
+        g.MapDelete("/{id:guid}/entries/{date}", async (Guid id, DateOnly date, HabitService s, CancellationToken ct) =>
+        {
+            await s.ClearEntryAsync(id, date, ct);
+            return Results.NoContent();
+        });
+    }
+
+    private static void MapTasks(RouteGroupBuilder g)
+    {
+        g.MapGet("", async (DateOnly? from, DateOnly? to, TaskService s, CancellationToken ct) =>
+            Results.Ok(await s.ListAsync(from, to, ct)));
+        g.MapPost("", async (TaskInput input, TaskService s, CancellationToken ct) =>
+        {
+            var task = await s.CreateAsync(input, ct);
+            return Results.Created($"/api/tasks/{task.Id}", task);
+        });
+        g.MapPut("/{id:guid}", async (Guid id, TaskInput input, TaskService s, CancellationToken ct) =>
+            Results.Ok(await s.UpdateAsync(id, input, ct)));
+        g.MapPost("/{id:guid}/move-to-today", async (Guid id, TaskService s, CancellationToken ct) =>
+            Results.Ok(await s.MoveToTodayAsync(id, ct)));
+        g.MapDelete("/{id:guid}", async (Guid id, TaskService s, CancellationToken ct) =>
+        {
+            await s.DeleteAsync(id, ct);
+            return Results.NoContent();
+        });
+    }
+}
+

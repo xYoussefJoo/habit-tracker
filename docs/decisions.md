@@ -1,0 +1,67 @@
+# Decisions log
+
+Choices made where the build prompt didn't specify, or where it conflicted with a platform limit.
+
+## Phase 0 (2026-12-09)
+
+### Platform conflicts
+1. **CSP with Next.js static export.** Next.js puts inline `<script>` tags in the exported HTML. We compute SHA-256 hashes of every inline script at build time and add them to the `script-src` directive. No `'unsafe-inline'` for scripts.
+2. **Antiforgery with no server rendering.** `GET /api/auth/antiforgery` sets a readable `XSRF-TOKEN` cookie. The client sends it back in the `X-XSRF-TOKEN` header on every state-changing request.
+3. **Dispatcher locking with no provider-specific SQL.** Each notification row is claimed with a conditional update (`ExecuteUpdate … WHERE Status = 'Pending'`). It works on SQL Server and PostgreSQL and is safe when two dispatches run at the same time.
+4. **Opportunistic planning and dispatch.** Runs inline on authenticated requests, at most once per minute (timestamp check), with a small time budget. No fire-and-forget work, because IIS can stop it.
+
+### Architecture
+5. **.NET 10 (LTS)**, Minimal APIs grouped by feature.
+6. **Clean Architecture** (owner's choice): Domain / Application / Infrastructure / Api projects, plus tests. Business rules live in Domain/Application so they can be tested without a database.
+7. **Web Push library:** `Lib.Net.Http.WebPush`.
+8. **Week view drag-and-drop:** `@dnd-kit` (supports touch).
+9. **Every table has `UserId`** (not in the spec model), so every query can be scoped to the signed-in user.
+10. **FocusSession links:** Area, Habit and Task are all optional. A session can have an Area plus at most one of Habit or Task (enforced by a CHECK constraint).
+11. **FocusSession.LocalDate** is stored when the session starts (rule 6), so day queries don't convert time zones.
+12. **Overlap warning (rule 7):** the API returns `409` ProblemDetails, and the client re-sends with `?force=true` to override.
+13. **CSV export:** a `.zip` with one CSV per table.
+14. **TimesPerWeek** progress uses the *current* WeekStartsOn setting, including for past weeks.
+15. **Before a habit's first schedule** (or before CreatedAt), the habit is not planned.
+
+### Owner answers
+16. **Quiet hours.** Notifications that fall in quiet hours are delayed, with these rules:
+    - Habit reminders: delivered after quiet hours unless the habit's day is over or it's already Done/Skipped. Then they are cancelled.
+    - Evening planning nudge: cancelled if it can't be delivered the same evening.
+    - Daily review, weekly summary, forgotten timer: delayed until quiet hours end.
+    - If more than one notification is released when quiet hours end, send **one combined push** ("N reminders while you were away") that links to the inbox. Each one still appears separately in the in-app inbox.
+17. **Default week start is Monday** (it can be changed in Settings). This overrides the spec's default of Saturday.
+18. **Start fresh in v1.** No Notion import.
+19. **Repo:** a new **private** GitHub repo, `xYoussefJoo/habit-tracker`. The owner makes all commits.
+
+## Phase 1 (2026-12-09)
+
+20. **Packages pinned to the 10.0 line** (EF Core / Identity 10.0.16). NuGet's latest is EF Core 11, which needs .NET 11 (not LTS).
+21. **`Task` entity is called `PlannedTask`** in code (table `Tasks`). This avoids a clash with `System.Threading.Tasks.Task`. The API still says "task".
+22. **`Habit.ArchivedOn` (local date)** was added so rule 8 can be exact: days before archiving keep their plan and stats, and days from that date on don't count. Unarchiving clears it.
+23. **"Weekdays" schedule = `UserSettings.WorkDays`**, default **Sunday–Thursday** (the work week in Egypt). It can be changed in Settings. *SpecificDays* covers any other pattern.
+24. **Area, Habit and Task links use NO ACTION in the database.** SQL Server rejects a second cascade path from `AspNetUsers` (error 1785). The services clear the links with `ExecuteUpdate` before deleting an area, habit or task. History is kept, just without the link.
+25. **Enums are stored as strings** (readable, the same on SQL Server and PostgreSQL). `WeekDays` and `DayOfWeek` are stored as ints. JSON uses enum names (for example `"Daily"`, `"Monday, Friday"`).
+26. **Rule 10:** habit entries can be set for today and past dates, and future dates are rejected (400). Tasks can be planned on any date.
+27. **Adding a schedule with the same EffectiveFrom as an existing one replaces it** (unique on HabitId + EffectiveFrom).
+28. **Flexible (TimesPerWeek) habits** don't appear in the day's habit list or totals, only in the weekly strip. The week's target comes from the schedule in effect on the last day of the week.
+29. **Child tables** (HabitSchedules, HabitEntries, FocusSegments) are scoped through their parent's `UserId`. Every root table has `UserId`.
+30. **Antiforgery tokens are tied to the signed-in identity.** The client must call `GET /api/auth/antiforgery` again after login and logout.
+31. **CSP:** `style-src` allows `'unsafe-inline'` (Next.js emits inline style attributes). Scripts use only build-time hashes.
+32. **`GET/PUT /api/settings`** was added for time zone, day start, week start and work days. The spec only listed `/notifications/settings`, and Phase 5 will reuse the same settings row.
+33. **Seed user:** set `Seed__Email` and `Seed__Password` as environment variables (or user-secrets) on first run. They're only read when no user exists. Login uses lockout (5 failures, then 15 minutes) and a 10-per-minute rate limit per IP.
+
+## Phase 2 (2026-12-09)
+
+34. **Next.js 16.5 config is split by phase.** `next build` uses `output: 'export'` with `cacheComponents` and `partialPrefetching` turned off, because static export doesn't support them. `next dev` instead proxies `/api` to `https://localhost:7555` (set `API_DEV_URL` to change it), because rewrites can't be combined with export.
+35. **ASP.NET serves the export.** `/day` maps to `day.html`, an unknown non-API path gets `index.html`, and an unknown `/api/*` path gets a ProblemDetails 404. `/_next/static/*` is cached as immutable, and HTML is `no-cache`.
+36. **Segment prefetch files are flattened after export.** The Next 16 export writes `manage/__next.manage/__PAGE__.txt`, but the client requests `manage/__next.manage.__PAGE__.txt`. `web/scripts/flatten-segments.mjs` writes the flat copies. Without it, link prefetches return 404.
+37. **CSP hashes change on every build** (inline scripts include the build ID). The API reads `wwwroot/csp-hashes.txt` at startup, so it must restart after new files are copied. A deploy does that anyway.
+38. **"Today" always comes from the API** (time zone + day start). The client never computes it from the browser clock. Date math in the client is done in UTC on `YYYY-MM-DD` strings.
+39. **The Day view shows planned habits first.** Unplanned ones sit in a collapsed "Not planned for this day" list, where completing one counts as a bonus. Future days can be viewed and tasks planned, but habit toggles are disabled.
+40. **Settings in Phase 2:** time zone, day start, week start, work days, and sign-out. Notifications, quiet hours and export come in Phases 4–5.
+41. **No web fonts:** the system font stack keeps the CSP simple (`font-src 'self'`) and the app fast.
+42. **Windows PowerShell 5.1 note for scripts:** `build.ps1` uses `$ErrorActionPreference = "Continue"` and checks `$LASTEXITCODE`, because 5.1 turns npm's stderr output into terminating errors.
+
+## Later ideas
+- Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
+- CSV import (for example, history exported from Notion as CSV).

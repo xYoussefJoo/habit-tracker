@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { ApiError } from "@/lib/api";
+import { useMe } from "@/lib/queries";
+
+const NAV = [
+  { href: "/", label: "Today", icon: "M12 3v2m0 14v2m9-9h-2M5 12H3m14.36-6.36-1.41 1.41M7.05 16.95l-1.41 1.41m0-12.72 1.41 1.41m9.9 9.9 1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" },
+  { href: "/week", label: "Week", icon: "M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
+  { href: "/manage", label: "Manage", icon: "M4 6h16M4 12h10M4 18h7" },
+  { href: "/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z" },
+];
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+function isActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/" || pathname.startsWith("/day");
+  return pathname.startsWith(href);
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isLogin = pathname.startsWith("/login");
+  const me = useMe();
+
+  const unauthorized = me.error instanceof ApiError && me.error.status === 401;
+  useEffect(() => {
+    if (!isLogin && unauthorized) router.replace("/login");
+  }, [isLogin, unauthorized, router]);
+
+  if (isLogin) return <>{children}</>;
+
+  if (me.isPending || unauthorized) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center text-muted" role="status">
+        Loading…
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh md:flex">
+      <nav aria-label="Main" className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 border-r border-border bg-surface p-4 md:flex">
+        <p className="mb-4 px-3 text-lg font-semibold">Habits</p>
+        {NAV.map((n) => (
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={isActive(pathname, n.href) ? "page" : undefined}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-text"
+          >
+            <Icon d={n.icon} />
+            {n.label}
+          </Link>
+        ))}
+      </nav>
+
+      <main className="mx-auto w-full max-w-3xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pt-8 md:pb-12">
+        {me.isError && !unauthorized && (
+          <p role="alert" className="card mb-4 border-warn bg-warn-soft p-3 text-sm text-warn">
+            Can&apos;t reach the server right now. Showing what we can.
+          </p>
+        )}
+        {children}
+      </main>
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {NAV.map((n) => (
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={isActive(pathname, n.href) ? "page" : undefined}
+            className="flex flex-col items-center gap-0.5 py-2 text-xs text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
+          >
+            <Icon d={n.icon} />
+            {n.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

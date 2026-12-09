@@ -1,0 +1,24 @@
+﻿# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+api/src/HabitTracker.Api/wwwroot/
+publish/
+appsettings.Production.json
+appsettings.Local.json
+
+# Node / Next.js
+node_modules/
+web/.next/
+web/out/
+*.tsbuildinfo
+.env*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Colors are tokens; dark mode follows the system preference. */
+:root {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --surface-2: #eef0eb;
+  --text: #1c2420;
+  --muted: #5d6862;
+  --border: #dde1da;
+  --accent: #2f7a5f;
+  --accent-fg: #ffffff;
+  --accent-soft: #e2f0ea;
+  --warn: #a15c07;
+  --warn-soft: #fbf0df;
+  --danger: #b4232c;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121614;
+    --surface: #1a201d;
+    --surface-2: #232a26;
+    --text: #e8ece9;
+    --muted: #9aa59f;
+    --border: #2f3833;
+    --accent: #5cc29b;
+    --accent-fg: #0d1a14;
+    --accent-soft: #1d3329;
+    --warn: #e7a74e;
+    --warn-soft: #33281a;
+    --danger: #f2777e;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Tailwind v4: shared component classes are utilities so they can build on each other. */
+@utility card {
+  @apply rounded-2xl border border-border bg-surface;
+}
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-accent-fg hover:opacity-90;
+}
+@utility btn-ghost {
+  @apply btn text-text hover:bg-surface-2;
+}
+@utility btn-outline {
+  @apply btn border border-border bg-surface text-text hover:bg-surface-2;
+}
+@utility input {
+  @apply min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text placeholder:text-muted;
+}
+@utility label {
+  @apply mb-1 block text-sm font-medium text-text;
+}
