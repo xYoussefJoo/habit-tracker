@@ -11,7 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace HabitTracker.Api;
 
 public sealed record LoginRequest(string Email, string Password);
-public sealed record MeResponse(Guid Id, string Email);
+/// <summary>AutoLogin = the login screen is switched off on this server (the UI hides Sign out).</summary>
+public sealed record MeResponse(Guid Id, string Email, bool AutoLogin);
 
 public static class Endpoints
 {
@@ -27,6 +28,16 @@ public static class Endpoints
         var api = app.MapGroup("/api").AddEndpointFilter<AntiforgeryFilter>();
 
         MapAuth(api.MapGroup("/auth"));
+
+        // Public health check: is the app up and can it reach the database? Returns no data, only ok/error.
+        api.MapGet("/health", async (AppDbContext db, IClock clock, CancellationToken ct) =>
+        {
+            bool dbOk;
+            try { dbOk = await db.Database.CanConnectAsync(ct); }
+            catch { dbOk = false; }
+            var body = new { status = dbOk ? "ok" : "degraded", database = dbOk ? "ok" : "error", checkedAt = clock.UtcNow };
+            return dbOk ? Results.Ok(body) : Results.Json(body, statusCode: 503);
+        });
 
         var secured = api.MapGroup("").RequireAuthorization();
         MapPlan(secured);
@@ -171,8 +182,8 @@ public static class Endpoints
             return Results.NoContent();
         }).RequireAuthorization();
 
-        g.MapGet("/me", (ICurrentUser user, HttpContext ctx) =>
-            Results.Ok(new MeResponse(user.UserId, ctx.User.Identity?.Name ?? ""))).RequireAuthorization();
+        g.MapGet("/me", (ICurrentUser user, HttpContext ctx, IConfiguration config) =>
+            Results.Ok(new MeResponse(user.UserId, ctx.User.Identity?.Name ?? "", AutoLogin.IsEnabled(config)))).RequireAuthorization();
     }
 
     private static void MapPlan(RouteGroupBuilder g)

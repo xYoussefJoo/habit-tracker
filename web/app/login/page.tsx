@@ -2,12 +2,19 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, errorMessage, refreshAntiforgery } from "@/lib/api";
+import { useMe } from "@/lib/queries";
 
 export default function LoginPage() {
   const router = useRouter();
   const qc = useQueryClient();
+  const me = useMe();
+
+  // Already signed in, or the server has login switched off: go straight to Today.
+  useEffect(() => {
+    if (me.data) router.replace("/");
+  }, [me.data, router]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

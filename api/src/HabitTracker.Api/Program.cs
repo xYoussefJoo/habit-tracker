@@ -78,6 +78,7 @@ app.UseSecurityHeaders(app.Environment);
 app.UseSpaStaticFiles();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseAutoLoginIfEnabled();   // only when "Auth:Disabled" is true (owner's choice; see Web.cs)
 app.UseAuthorization();
 app.UseOpportunisticNotifications();
 

@@ -130,6 +130,15 @@ Choices made where the build prompt didn't specify, or where it conflicted with 
     - Updates keep the server's settings file, the `.well-known` folder (HTTPS certificate challenges) and the logs.
     - The secrets go to `..\daymark-secrets.txt`, outside the repo.
 
+## Live (2026-12-09)
+
+83. **Live at https://mytrackerhabit.runasp.net** (MonsterASP.NET, site116145).
+84. **`GET /api/health`** is public. It returns only `{status, database, checkedAt}` (200 ok / 503 degraded) and is used by `deploy.ps1` to wait for startup.
+85. **Login switched off at the owner's request (temporary):** `"Auth": { "Disabled": true }` in `appsettings.json`.
+    - Unauthenticated requests act as the single user. Antiforgery stays on, and the dispatch endpoint still needs its key.
+    - **Anyone with the URL can read and change the data**, export it included.
+    - To restore login, set it to `false` (or add the env var `Auth__Disabled=false` on the server) and redeploy. Settings shows a notice while it's on.
+
 ## Later ideas
 - Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
 - CSV import (for example, history exported from Notion as CSV).

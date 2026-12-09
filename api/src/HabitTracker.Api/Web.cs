@@ -146,6 +146,46 @@ public static class SpaHosting
 }
 
 /// <summary>
+/// Owner-requested switch to run without a login screen (config "Auth:Disabled": true). Every request that
+/// isn't already signed in is treated as the single seeded user. Anyone with the URL can then use the app,
+/// so turn it off ("Auth:Disabled": false) to bring the login back; nothing else changes.
+/// </summary>
+public static class AutoLogin
+{
+    public const string ConfigKey = "Auth:Disabled";
+    public const string Scheme = "AutoLogin";
+
+    public static bool IsEnabled(IConfiguration config) => config.GetValue<bool>(ConfigKey);
+
+    public static IApplicationBuilder UseAutoLoginIfEnabled(this WebApplication app)
+    {
+        if (!IsEnabled(app.Configuration)) return app;
+        app.Logger.LogWarning("{Key} is true: the login screen is off and every request acts as the single user.", ConfigKey);
+
+        Guid? userId = null;
+        string? email = null;
+        return app.Use(async (ctx, next) =>
+        {
+            if (ctx.User.Identity?.IsAuthenticated != true)
+            {
+                if (userId is null)
+                {
+                    var db = ctx.RequestServices.GetRequiredService<HabitTracker.Infrastructure.AppDbContext>();
+                    var user = await db.Users.OrderBy(u => u.UserName).Select(u => new { u.Id, u.Email }).FirstOrDefaultAsync(ctx.RequestAborted);
+                    (userId, email) = (user?.Id, user?.Email);
+                }
+                if (userId is { } id)
+                {
+                    ctx.User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.NameIdentifier, id.ToString()), new Claim(ClaimTypes.Name, email ?? "")], Scheme));
+                }
+            }
+            await next();
+        });
+    }
+}
+
+/// <summary>
 /// Backup for the external scheduler: after an authenticated API response is sent, plan and dispatch
 /// at most once a minute (IIS may idle the app, so no in-process timer). Changes to habits, schedules,
 /// settings or sessions re-plan that user right away. Runs in its own scope with a 5-second budget.

@@ -244,5 +244,7 @@ export interface Inbox {
 export interface Me {
   id: string;
   email: string;
+  /** The server has the login screen switched off ("Auth:Disabled"). */
+  autoLogin: boolean;
 }
 

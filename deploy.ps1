@@ -55,9 +55,12 @@ function Sync([string]$source, [string]$destPath, [string[]]$extra) {
 }
 
 function Wait-ForApp {
+    # /api/health answers 200 only when the app has started AND can reach the database (works with or without login).
     foreach ($i in 1..30) {
-        try { Invoke-WebRequest -UseBasicParsing "$siteUrl/api/auth/me" -TimeoutSec 20 -ErrorAction Stop | Out-Null }
-        catch { if ($_.Exception.Response.StatusCode.value__ -eq 401) { return $true } }   # up; it just wants a login
+        try {
+            $r = Invoke-WebRequest -UseBasicParsing "$siteUrl/api/health" -TimeoutSec 20 -ErrorAction Stop
+            if ($r.StatusCode -eq 200) { return $true }
+        } catch { }
         Start-Sleep -Seconds 4
     }
     return $false

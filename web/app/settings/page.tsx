@@ -175,8 +175,17 @@ function SettingsForm({ initial }: { initial: Settings }) {
 
       <Section title="Account">
         <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-sm text-muted">Signed in as <span className="font-medium text-text">{me.data?.email}</span></p>
-          <button type="button" className="btn-outline" onClick={signOut}>Sign out</button>
+          {me.data?.autoLogin ? (
+            <p className="text-sm text-muted">
+              Login is switched off on this server, so anyone with the link can open Daymark.
+              Turn it back on by setting <code className="text-text">Auth:Disabled</code> to <code className="text-text">false</code>.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted">Signed in as <span className="font-medium text-text">{me.data?.email}</span></p>
+              <button type="button" className="btn-outline" onClick={signOut}>Sign out</button>
+            </>
+          )}
         </div>
       </Section>
     </>

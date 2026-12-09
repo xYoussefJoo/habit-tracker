@@ -39,6 +39,7 @@ public class EndpointTableTests
 
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/push/subscribe" && e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains("DELETE"));
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/internal/dispatch-notifications");
+        Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/health");
         Assert.True(endpoints.Count > 40);
         var dispatchMethods = endpoints.Single(e => e.RoutePattern.RawText == "/api/internal/dispatch-notifications")
             .Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods;
