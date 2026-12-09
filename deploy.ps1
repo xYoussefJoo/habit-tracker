@@ -20,7 +20,10 @@
 param(
     [string]$PublishSettings = "D:\New_Downloads\mytrackerhabit.runasp.net-WebDeploy.publishSettings",
     [switch]$FirstDeploy,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    # Recovery for a first deploy whose connection string had a masked password (*****):
+    # asks only for the real database password, fixes the server settings, then finishes the first deploy.
+    [switch]$FixDatabasePassword
 )
 
 $ErrorActionPreference = "Continue"   # Windows PowerShell 5.1 treats native stderr as errors; check exit codes instead.
@@ -43,12 +46,67 @@ $site = $p.msdeploySite
 $siteUrl = ($p.destinationAppUrl -replace "^http://", "https://").TrimEnd("/")
 $destBase = "computerName=https://$($p.publishUrl):8172/msdeploy.axd?site=$site,userName=$($p.userName),password=$($p.userPWD),authType=Basic"
 
+function Sync([string]$source, [string]$destPath, [string[]]$extra) {
+    $msArgs = @("-verb:sync", "-source:contentPath=$source", "-dest:contentPath=$destPath,$destBase", "-allowUntrusted", "-retryAttempts:3") + $extra
+    $out = & $msdeploy @msArgs 2>&1
+    $code = $LASTEXITCODE
+    $out | ForEach-Object { "$_".Replace($p.userPWD, "****") } | Select-Object -Last 4 | ForEach-Object { Write-Host "   $_" }
+    return $code
+}
+
+function Wait-ForApp {
+    foreach ($i in 1..30) {
+        try { Invoke-WebRequest -UseBasicParsing "$siteUrl/api/auth/me" -TimeoutSec 20 -ErrorAction Stop | Out-Null }
+        catch { if ($_.Exception.Response.StatusCode.value__ -eq 401) { return $true } }   # up; it just wants a login
+        Start-Sleep -Seconds 4
+    }
+    return $false
+}
+
+# ---------- 0. Recovery: fix the database password, then finish the first deploy ----------
+if ($FixDatabasePassword) {
+    $appsettings = Join-Path $publish "appsettings.Production.json"
+    if (-not (Test-Path $appsettings)) { Fail "No pending first-deploy settings in $appsettings. Run .\deploy.ps1 -FirstDeploy instead." }
+    Step "Fix the database password (hidden input)"
+    Write-Host "Control Panel -> Databases -> your database -> Users. Use that user's password (reset it there if you don't know it)."
+    $dbpw = Plain (Read-Host "Database user password" -AsSecureString)
+    if ([string]::IsNullOrWhiteSpace($dbpw) -or $dbpw -match "^\*+$") { Fail "Please enter the real password, not the masked *****." }
+
+    $json = Get-Content $appsettings -Raw | ConvertFrom-Json
+    $json.ConnectionStrings.Default = ($json.ConnectionStrings.Default -replace "Password=[^;]*", ("Password=" + $dbpw.Replace('$', '$$')))
+    [IO.File]::WriteAllText($appsettings, ($json | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
+
+    Step "Uploading settings and the normal web.config (startup logging off)"
+    if ((Sync $appsettings "$site/appsettings.Production.json" @()) -ne 0) { Fail "Could not upload appsettings.Production.json." }
+    if ((Sync (Join-Path $publish "web.config") "$site/web.config" @()) -ne 0) { Fail "Could not upload web.config." }
+
+    Step "Waiting for the app to start (creates the tables and your account)"
+    if (-not (Wait-ForApp)) { Fail "Still not starting. Ask Claude to read the startup log again." }
+    Write-Host "   App is running." -ForegroundColor Green
+
+    Step "Removing the seed password from the server"
+    $json = Get-Content $appsettings -Raw | ConvertFrom-Json
+    $json.PSObject.Properties.Remove("Seed")
+    [IO.File]::WriteAllText($appsettings, ($json | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
+    if ((Sync $appsettings "$site/appsettings.Production.json" @()) -ne 0) { Fail "Could not update appsettings.Production.json on the server." }
+    Remove-Item $appsettings
+    Write-Host "`nDeployed and running: $siteUrl  (local copy of the settings deleted)" -ForegroundColor Green
+    exit 0
+}
+
 # ---------- 1. First deploy: ask for secrets up front (before the slow build) ----------
 if ($FirstDeploy) {
     Step "First deploy setup (your input is hidden and never shown on screen)"
     Write-Host "Control Panel -> Databases -> your MSSQL database -> Users -> Connection string -> copy the LOCAL one."
     $cs = Plain (Read-Host "Paste the LOCAL connection string" -AsSecureString)
     if ($cs -notmatch "Server=" -or $cs -notmatch "Password=") { Fail "That doesn't look like a full connection string (Server=...;Password=...)." }
+    if ($cs -match "Password=\*+(;|$)") {
+        # The Control Panel shows the password masked; ask for the real one and put it in.
+        Write-Host "The copied connection string has a masked password (*****)."
+        $dbpw = Plain (Read-Host "Database user password" -AsSecureString)
+        if ([string]::IsNullOrWhiteSpace($dbpw) -or $dbpw -match "^\*+$") { Fail "Please enter the real database password." }
+        $cs = $cs -replace "Password=[^;]*", ("Password=" + $dbpw.Replace('$', '$$'))
+    }
 
     $email = Read-Host "Your login email [xyousefjoo@gmail.com]"
     if ([string]::IsNullOrWhiteSpace($email)) { $email = "xyousefjoo@gmail.com" }
@@ -112,13 +170,7 @@ elseif (Test-Path $appsettings) {
 }
 
 # ---------- 4. Deploy ----------
-function Sync([string]$source, [string]$destPath, [string[]]$extra) {
-    $msArgs = @("-verb:sync", "-source:contentPath=$source", "-dest:contentPath=$destPath,$destBase", "-allowUntrusted", "-retryAttempts:3") + $extra
-    $out = & $msdeploy @msArgs 2>&1
-    $code = $LASTEXITCODE
-    $out | ForEach-Object { "$_".Replace($p.userPWD, "****") } | Select-Object -Last 4 | ForEach-Object { Write-Host "   $_" }
-    return $code
-}
+
 
 $skips = @(
     "-enableRule:AppOffline",
@@ -133,17 +185,7 @@ if ((Sync $publish $site $skips) -ne 0) { Fail "Web Deploy failed (see the lines
 
 # ---------- 5. Wait for startup ----------
 Step "Waiting for the app to start (first start applies migrations)"
-$ok = $false
-foreach ($i in 1..30) {
-    try {
-        $r = Invoke-WebRequest -UseBasicParsing "$siteUrl/api/auth/me" -TimeoutSec 20 -ErrorAction Stop
-    } catch {
-        $status = $_.Exception.Response.StatusCode.value__
-        if ($status -eq 401) { $ok = $true; break }   # app is up; it just wants a login
-    }
-    Start-Sleep -Seconds 4
-}
-if (-not $ok) { Fail "The app didn't come up. Control Panel -> Logs, or check $siteUrl in a browser (HTTP 500.30 = config problem)." }
+if (-not (Wait-ForApp)) { Fail "The app didn't come up. Control Panel -> Logs, or check $siteUrl in a browser (HTTP 500.30 = config problem)." }
 Write-Host "   App is running." -ForegroundColor Green
 
 # ---------- 6. First deploy: remove the seed password from the server ----------
