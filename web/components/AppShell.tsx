@@ -12,9 +12,14 @@ const NAV = [
   { href: "/", label: "Today", icon: "M12 3v2m0 14v2m9-9h-2M5 12H3m14.36-6.36-1.41 1.41M7.05 16.95l-1.41 1.41m0-12.72 1.41 1.41m9.9 9.9 1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" },
   { href: "/focus", label: "Focus", icon: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
   { href: "/week", label: "Week", icon: "M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
+  { href: "/insights", label: "Insights", icon: "M4 20V10m6 10V4m6 16v-7m4 7H2" },
   { href: "/manage", label: "Manage", icon: "M4 6h16M4 12h10M4 18h7" },
   { href: "/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z" },
 ];
+
+// The phone tab bar has room for five: Manage and Settings live under "More".
+const MORE = { href: "/more", label: "More", icon: "M5 12h.01M12 12h.01M19 12h.01" };
+const PHONE_NAV = [...NAV.filter((n) => n.href !== "/manage" && n.href !== "/settings"), MORE];
 
 function Icon({ d }: { d: string }) {
   return (
@@ -27,6 +32,7 @@ function Icon({ d }: { d: string }) {
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/day");
   if (href === "/focus") return pathname.startsWith("/focus") || pathname.startsWith("/sessions");
+  if (href === "/more") return ["/more", "/manage", "/settings"].some((p) => pathname.startsWith(p));
   return pathname.startsWith(href);
 }
 
@@ -103,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {NAV.map((n) => (
+        {PHONE_NAV.map((n) => (
           <Link
             key={n.href}
             href={n.href}

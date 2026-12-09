@@ -11,5 +11,7 @@ public static class DependencyInjection
         .AddScoped<TaskService>()
         .AddScoped<PlanService>()
         .AddScoped<SessionService>()
+        .AddScoped<InsightsService>()
+        .AddScoped<ExportService>()
         .AddScoped<SettingsService>();
 }

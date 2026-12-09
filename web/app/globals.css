@@ -14,6 +14,11 @@
   --warn: #a15c07;
   --warn-soft: #fbf0df;
   --danger: #b4232c;
+  /* Sequential ramp for the consistency calendar (validated: monotone, single hue, light end ≥ 2:1 on surface). */
+  --seq-1: #9bbfb1;
+  --seq-2: #72a491;
+  --seq-3: #4c8b74;
+  --seq-4: #2a6b53;
   color-scheme: light;
 }
 
@@ -31,6 +36,11 @@
     --warn: #e7a74e;
     --warn-soft: #33281a;
     --danger: #f2777e;
+    /* Dark steps chosen on their own and validated against the dark surface, not a flip of the light ramp. */
+    --seq-1: #356353;
+    --seq-2: #428570;
+    --seq-3: #4fa586;
+    --seq-4: #62c9a1;
     color-scheme: dark;
   }
 }
@@ -48,6 +58,10 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
+  --color-seq-1: var(--seq-1);
+  --color-seq-2: var(--seq-2);
+  --color-seq-3: var(--seq-3);
+  --color-seq-4: var(--seq-4);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 

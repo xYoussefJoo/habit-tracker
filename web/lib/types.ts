@@ -188,6 +188,45 @@ export interface TaskInput {
   sortOrder: number;
 }
 
+export type FocusGroupBy = "Habit" | "Task" | "Area";
+
+export interface FocusGroup {
+  key: string;
+  label: string;
+  color: string | null;
+  minutes: number;
+}
+
+export interface Summary {
+  from: IsoDate;
+  to: IsoDate;
+  totals: Totals;
+  habitTotals: Totals;
+  focusMinutes: number;
+  groupBy: FocusGroupBy;
+  groups: FocusGroup[];
+}
+
+export interface TrendDay {
+  date: IsoDate;
+  totals: Totals;
+  habitTotals: Totals;
+  focusMinutes: number;
+}
+
+export interface Rate {
+  days: number;
+  planned: number;
+  done: number;
+}
+
+export interface Trends {
+  today: IsoDate;
+  days: TrendDay[];
+  last7: Rate;
+  last30: Rate;
+}
+
 export interface Me {
   id: string;
   email: string;

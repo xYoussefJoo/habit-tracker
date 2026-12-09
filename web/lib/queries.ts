@@ -6,6 +6,7 @@ import type {
   Area,
   Day,
   EntryStatus,
+  FocusGroupBy,
   Habit,
   HabitInput,
   IsoDate,
@@ -15,8 +16,10 @@ import type {
   SessionInput,
   SessionLinks,
   Settings,
+  Summary,
   Task,
   TaskInput,
+  Trends,
   Week,
 } from "./types";
 
@@ -59,6 +62,7 @@ function useInvalidatePlan() {
       qc.invalidateQueries({ queryKey: ["week"] }),
       qc.invalidateQueries({ queryKey: ["habits"] }),
       qc.invalidateQueries({ queryKey: ["areas"] }),
+      qc.invalidateQueries({ queryKey: ["insights"] }),
     ]);
 }
 
@@ -130,6 +134,17 @@ export function useDeleteArea() {
   const done = useInvalidatePlan();
   return useMutation({ mutationFn: (id: string) => api(`/areas/${id}`, "DELETE"), onSuccess: done });
 }
+
+// ---------- Insights ----------
+
+export const useSummary = (from: IsoDate, to: IsoDate, groupBy: FocusGroupBy) =>
+  useQuery({
+    queryKey: ["insights", "summary", from, to, groupBy],
+    queryFn: () => api<Summary>(`/insights/summary?from=${from}&to=${to}&groupBy=${groupBy}`),
+  });
+
+export const useTrends = (rangeDays: number) =>
+  useQuery({ queryKey: ["insights", "trends", rangeDays], queryFn: () => api<Trends>(`/insights/trends?range=${rangeDays}d`) });
 
 // ---------- Focus sessions ----------
 

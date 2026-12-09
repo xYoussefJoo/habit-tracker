@@ -1,4 +1,6 @@
-﻿using HabitTracker.Application;
+﻿using System.Text.Json;
+using System.Text.Json.Serialization;
+using HabitTracker.Application;
 using HabitTracker.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
@@ -10,6 +12,13 @@ public sealed record MeResponse(Guid Id, string Email);
 
 public static class Endpoints
 {
+    /// <summary>Export file format: readable, camelCase, enums as names.</summary>
+    private static readonly JsonSerializerOptions ExportJson = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
     public static void MapApi(this WebApplication app)
     {
         var api = app.MapGroup("/api").AddEndpointFilter<AntiforgeryFilter>();
@@ -22,6 +31,27 @@ public static class Endpoints
         MapHabits(secured.MapGroup("/habits"));
         MapTasks(secured.MapGroup("/tasks"));
         MapSessions(secured.MapGroup("/sessions"));
+        MapInsights(secured);
+    }
+
+    private static void MapInsights(RouteGroupBuilder g)
+    {
+        g.MapGet("/insights/summary", async (DateOnly from, DateOnly to, FocusGroupBy? groupBy, InsightsService s, CancellationToken ct) =>
+            Results.Ok(await s.SummaryAsync(from, to, groupBy ?? FocusGroupBy.Habit, ct)));
+        g.MapGet("/insights/trends", async (string? range, InsightsService s, CancellationToken ct) =>
+            Results.Ok(await s.TrendsAsync(InsightsService.ParseRange(range), ct)));
+
+        g.MapGet("/export", async (string? format, ExportService s, UserContext me, CancellationToken ct) =>
+        {
+            var stamp = (await me.TodayAsync(ct)).ToString("yyyy-MM-dd");
+            return (format ?? "json").ToLowerInvariant() switch
+            {
+                "json" => Results.File(JsonSerializer.SerializeToUtf8Bytes(await s.BuildAsync(ct), ExportJson),
+                    "application/json", $"habit-tracker-{stamp}.json"),
+                "csv" => Results.File(await s.CsvZipAsync(ct), "application/zip", $"habit-tracker-{stamp}-csv.zip"),
+                _ => Results.Problem("format must be json or csv.", statusCode: 400),
+            };
+        });
     }
 
     private static void MapSessions(RouteGroupBuilder g)

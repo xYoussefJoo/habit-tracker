@@ -98,6 +98,17 @@ function SettingsForm({ initial }: { initial: Settings }) {
         </Section>
       </form>
 
+      <Section title="Your data">
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-sm text-muted">Download everything: habits, entries, tasks and focus sessions.</p>
+          <div className="flex gap-2">
+            {/* Same-origin GET with the auth cookie; the API sends Content-Disposition: attachment. */}
+            <a href="/api/export?format=json" download className="btn-outline">JSON</a>
+            <a href="/api/export?format=csv" download className="btn-outline">CSV (zip)</a>
+          </div>
+        </div>
+      </Section>
+
       <Section title="Account">
         <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="text-sm text-muted">Signed in as <span className="font-medium text-text">{me.data?.email}</span></p>

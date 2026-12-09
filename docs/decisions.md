@@ -74,6 +74,16 @@ Choices made where the build prompt didn't specify, or where it conflicted with 
 50. **SQL Server drops `DateTimeKind`.** An EF converter marks every stored `DateTime` as UTC, so JSON always ends with `Z`.
 51. **Focus is its own tab** (5 tabs on phone). History is at `/sessions?week=`. An active-session banner shows on every screen except Focus.
 
+## Phase 4 (2026-12-09)
+
+52. **Rolling 7- and 30-day rates use complete days only** (they end yesterday), so an unfinished today never drags them down. They count **habits only**, matching the copy "18 of your last 21 planned habits". Day and week tiles show habits, and habits + tasks separately.
+53. **Focus grouped by area** uses the session's area, falling back to the linked habit's or task's area. Time with no link is shown as "No habit / No task / No area".
+54. **Charts follow the dataviz method.** Single numbers are stat tiles. Focus breakdown and focus per day use **one hue** (magnitude), with no legend because there's one series. The area's own color is only a dot next to its label. Every mark has a hover/focus tooltip, there's a table view, and the filters sit in one row above the charts.
+55. **Consistency calendar:** a sequential one-hue ramp. Light is `#9bbfb1 → #2a6b53` and dark is `#356353 → #62c9a1`. The dark steps were chosen separately, not flipped. Both were **validated** with `validate_palette.js --ordinal` (monotone, single hue, light end ≥ 2:1 on the surface). "Nothing planned" is a dashed outline, so it isn't confused with "planned, 0 done". A bonus on an unplanned day shows as level 1. Each cell has a label and keyboard focus.
+56. **The supportive copy never mentions streaks, failures or misses.** A test enforces this.
+57. **Export:** `GET /api/export?format=json` returns indented camelCase JSON with enums as names. `format=csv` returns a zip with one CSV per table: UTF-8 with BOM (for Excel), RFC 4180 quoting, and free-text cells that start with `= + - @` prefixed with `'` (spreadsheet formula-injection guard). Both are downloaded as attachments, and both require sign-in.
+58. **Phone tab bar: Today, Focus, Week, Insights, More.** "More" links to Manage, Focus history and Settings. The desktop sidebar lists everything directly.
+
 ## Later ideas
 - Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
 - CSV import (for example, history exported from Notion as CSV).
