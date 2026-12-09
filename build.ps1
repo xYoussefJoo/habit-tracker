@@ -26,6 +26,7 @@ try {
 
     Write-Host "2/4 Post-processing export (segment files, CSP hashes)..." -ForegroundColor Cyan
     node scripts/flatten-segments.mjs out; if ($LASTEXITCODE) { throw "flatten-segments failed" }
+    node scripts/stamp-sw.mjs out; if ($LASTEXITCODE) { throw "stamp-sw failed" }
     node scripts/csp-hashes.mjs out; if ($LASTEXITCODE) { throw "csp-hashes failed" }
 }
 finally { Pop-Location }

@@ -9,6 +9,7 @@ import type {
   FocusGroupBy,
   Habit,
   HabitInput,
+  Inbox,
   IsoDate,
   Me,
   ScheduleInput,
@@ -134,6 +135,27 @@ export function useDeleteArea() {
   const done = useInvalidatePlan();
   return useMutation({ mutationFn: (id: string) => api(`/areas/${id}`, "DELETE"), onSuccess: done });
 }
+
+// ---------- Notifications inbox ----------
+
+export const useInbox = () =>
+  useQuery({
+    queryKey: ["inbox"],
+    queryFn: () => api<Inbox>("/notifications/inbox"),
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+  });
+
+export function useMarkRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string | null) => api(id ? `/notifications/${id}/read` : "/notifications/read-all", "POST"),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["inbox"] }),
+  });
+}
+
+export const usePushDevices = () =>
+  useQuery({ queryKey: ["push-devices"], queryFn: () => api<{ count: number }>("/push/devices") });
 
 // ---------- Insights ----------
 

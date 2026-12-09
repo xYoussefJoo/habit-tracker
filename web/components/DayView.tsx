@@ -15,6 +15,7 @@ import {
 } from "@/lib/queries";
 import { describeSchedule } from "@/lib/schedule";
 import type { DayHabit, Entry, Habit, IsoDate, Task, TaskInput, WeeklyHabit } from "@/lib/types";
+import { EnableRemindersCard } from "./PushControls";
 import { CheckButton, LoadState, NavArrow, PageHeader, ProgressSummary, Section } from "./ui";
 
 const taskInput = (t: Task, changes: Partial<TaskInput>): TaskInput => ({
@@ -57,6 +58,8 @@ export function DayView({ date }: { date: IsoDate | null }) {
       </PageHeader>
 
       <ProgressSummary totals={d.totals} scope="day" />
+
+      {isToday && <EnableRemindersCard />}
 
       {(isToday || d.focusMinutes > 0) && (
         <div className="mb-5 flex flex-wrap items-center gap-3">

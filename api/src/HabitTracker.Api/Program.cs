@@ -5,6 +5,15 @@ using HabitTracker.Application;
 using HabitTracker.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 
+// One-off helper: `dotnet HabitTracker.Api.dll generate-vapid-keys` prints a new key pair and exits.
+if (args is ["generate-vapid-keys", ..])
+{
+    var (publicKey, privateKey) = WebPushSender.GenerateVapidKeys();
+    Console.WriteLine($"Push__PublicKey={publicKey}");
+    Console.WriteLine($"Push__PrivateKey={privateKey}");
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
@@ -61,6 +70,7 @@ app.UseSpaStaticFiles();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseOpportunisticNotifications();
 
 app.MapApi();
 app.MapSpaFallback();

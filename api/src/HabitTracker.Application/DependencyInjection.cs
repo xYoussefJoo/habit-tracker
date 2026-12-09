@@ -13,5 +13,7 @@ public static class DependencyInjection
         .AddScoped<SessionService>()
         .AddScoped<InsightsService>()
         .AddScoped<ExportService>()
+        .AddScoped<NotificationEngine>()
+        .AddScoped<PushService>()
         .AddScoped<SettingsService>();
 }

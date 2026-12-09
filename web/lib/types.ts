@@ -227,6 +227,20 @@ export interface Trends {
   last30: Rate;
 }
 
+export interface InboxItem {
+  id: string;
+  title: string;
+  body: string;
+  url: string;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface Inbox {
+  unread: number;
+  items: InboxItem[];
+}
+
 export interface Me {
   id: string;
   email: string;

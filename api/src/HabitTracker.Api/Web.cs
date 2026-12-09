@@ -145,6 +145,55 @@ public static class SpaHosting
     }
 }
 
+/// <summary>
+/// Backup for the external scheduler: after an authenticated API response is sent, plan and dispatch
+/// at most once a minute (IIS may idle the app, so no in-process timer). Changes to habits, schedules,
+/// settings or sessions re-plan that user right away. Runs in its own scope with a 5-second budget.
+/// </summary>
+public static class OpportunisticNotifications
+{
+    private static long _lastRunTicks;
+    private static readonly string[] ReplanPrefixes = ["/api/habits", "/api/settings", "/api/notifications/settings", "/api/sessions"];
+
+    public static IApplicationBuilder UseOpportunisticNotifications(this WebApplication app)
+    {
+        var scopes = app.Services.GetRequiredService<IServiceScopeFactory>();
+        var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(OpportunisticNotifications));
+
+        return app.Use(async (ctx, next) =>
+        {
+            await next();
+
+            var path = ctx.Request.Path.Value ?? "";
+            if (!path.StartsWith("/api/") || path.StartsWith("/api/internal/") || ctx.User.Identity?.IsAuthenticated != true) return;
+            if (!Guid.TryParse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return;
+
+            var replan = !HttpMethods.IsGet(ctx.Request.Method) && ctx.Response.StatusCode < 400
+                && ReplanPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+            var nowTicks = DateTime.UtcNow.Ticks;
+            var last = Interlocked.Read(ref _lastRunTicks);
+            var due = nowTicks - last > TimeSpan.TicksPerMinute && Interlocked.CompareExchange(ref _lastRunTicks, nowTicks, last) == last;
+            if (!replan && !due) return;
+
+            ctx.Response.OnCompleted(async () =>
+            {
+                using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                try
+                {
+                    await using var scope = scopes.CreateAsyncScope();
+                    var engine = scope.ServiceProvider.GetRequiredService<NotificationEngine>();
+                    await engine.PlanUserAsync(userId, budget.Token);
+                    if (due) await engine.DispatchAsync(budget.Token);
+                }
+                catch (Exception ex)
+                {
+                    log.LogWarning(ex, "Opportunistic notification run failed.");
+                }
+            });
+        });
+    }
+}
+
 public static class SecurityHeaders
 {
     /// <summary>

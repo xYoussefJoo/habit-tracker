@@ -9,6 +9,28 @@ public static class LocalDay
         return DateOnly.FromDateTime(local - dayStartsAt.ToTimeSpan());
     }
 
+    /// <summary>
+    /// UTC instant of a wall-clock time on a habit day. With a 04:00 day start, "01:00 on Monday's day"
+    /// is Tuesday 01:00 on the calendar.
+    /// </summary>
+    public static DateTime ToUtc(DateOnly habitDay, TimeOnly time, TimeZoneInfo zone, TimeOnly dayStartsAt)
+    {
+        var calendarDay = time < dayStartsAt ? habitDay.AddDays(1) : habitDay;
+        return ConvertLocal(calendarDay.ToDateTime(time), zone);
+    }
+
+    /// <summary>UTC instant the habit day starts (its end is the next day's start).</summary>
+    public static DateTime StartUtc(DateOnly habitDay, TimeZoneInfo zone, TimeOnly dayStartsAt) =>
+        ConvertLocal(habitDay.ToDateTime(dayStartsAt), zone);
+
+    /// <summary>Local wall time → UTC; a time skipped by a clock change moves forward an hour.</summary>
+    public static DateTime ConvertLocal(DateTime local, TimeZoneInfo zone)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        if (zone.IsInvalidTime(unspecified)) unspecified = unspecified.AddHours(1);
+        return TimeZoneInfo.ConvertTimeToUtc(unspecified, zone);
+    }
+
     public static DateOnly WeekStart(DateOnly date, DayOfWeek weekStartsOn)
     {
         var diff = ((int)date.DayOfWeek - (int)weekStartsOn + 7) % 7;
@@ -149,6 +171,22 @@ public static class AutoComplete
         return entry is { Status: EntryStatus.Done, Source: EntrySource.FocusSession }
             ? AutoCompleteAction.Revert
             : AutoCompleteAction.None;
+    }
+}
+
+public static class QuietHours
+{
+    /// <summary>Whether a local time is inside quiet hours. Supports windows across midnight (22:00–07:00).</summary>
+    public static bool Contains(TimeOnly start, TimeOnly end, TimeOnly t) =>
+        start == end ? false
+        : start < end ? t >= start && t < end
+        : t >= start || t < end;
+
+    /// <summary>The local date-time when the quiet window containing localNow ends.</summary>
+    public static DateTime EndAfter(DateTime localNow, TimeOnly start, TimeOnly end)
+    {
+        var todayEnd = DateOnly.FromDateTime(localNow).ToDateTime(end);
+        return todayEnd > localNow ? todayEnd : todayEnd.AddDays(1);
     }
 }
 

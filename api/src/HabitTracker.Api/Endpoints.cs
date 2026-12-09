@@ -1,9 +1,12 @@
-﻿using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using HabitTracker.Application;
 using HabitTracker.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HabitTracker.Api;
 
@@ -32,6 +35,56 @@ public static class Endpoints
         MapTasks(secured.MapGroup("/tasks"));
         MapSessions(secured.MapGroup("/sessions"));
         MapInsights(secured);
+        MapNotifications(secured);
+
+        // Called every 1–5 minutes by an external scheduler. Secret header, no cookie, no antiforgery.
+        app.MapPost("/api/internal/dispatch-notifications", async (HttpContext ctx, IConfiguration config, NotificationEngine engine, CancellationToken ct) =>
+        {
+            var expected = config["Dispatch:Key"];
+            if (string.IsNullOrEmpty(expected)) return Results.NotFound();
+            var given = ctx.Request.Headers["X-Dispatch-Key"].ToString();
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(expected)))
+                return Results.Unauthorized();
+
+            var plan = await engine.PlanAllAsync(ct);
+            var dispatch = await engine.DispatchAsync(ct);
+            return Results.Ok(new { plan, dispatch });
+        }).DisableAntiforgery();
+    }
+
+    private static void MapNotifications(RouteGroupBuilder g)
+    {
+        g.MapGet("/push/vapid-public-key", (PushService s) =>
+            s.VapidPublicKey is { } key ? Results.Ok(new { publicKey = key }) : Results.Problem("Push notifications are not configured on the server.", statusCode: 503));
+        g.MapGet("/push/devices", async (PushService s, CancellationToken ct) => Results.Ok(new { count = await s.DeviceCountAsync(ct) }));
+        g.MapPost("/push/subscribe", async (SubscribeInput input, HttpContext ctx, PushService s, CancellationToken ct) =>
+        {
+            await s.SubscribeAsync(input, ctx.Request.Headers.UserAgent.ToString(), ct);
+            return Results.NoContent();
+        });
+        g.MapDelete("/push/subscribe", async ([FromBody] UnsubscribeInput input, PushService s, CancellationToken ct) =>
+        {
+            await s.UnsubscribeAsync(input.Endpoint, ct);
+            return Results.NoContent();
+        });
+        g.MapPost("/push/test", async (PushService s, CancellationToken ct) => Results.Ok(await s.SendTestAsync(ct)));
+
+        // Notification settings live on the same settings row as the rest of Settings.
+        g.MapGet("/notifications/settings", async (SettingsService s, CancellationToken ct) => Results.Ok(await s.GetAsync(ct)));
+        g.MapPut("/notifications/settings", async (SettingsDto input, SettingsService s, CancellationToken ct) =>
+            Results.Ok(await s.UpdateAsync(input, ct)));
+
+        g.MapGet("/notifications/inbox", async (PushService s, CancellationToken ct) => Results.Ok(await s.InboxAsync(ct)));
+        g.MapPost("/notifications/{id:guid}/read", async (Guid id, PushService s, CancellationToken ct) =>
+        {
+            await s.MarkReadAsync(id, ct);
+            return Results.NoContent();
+        });
+        g.MapPost("/notifications/read-all", async (PushService s, CancellationToken ct) =>
+        {
+            await s.MarkReadAsync(null, ct);
+            return Results.NoContent();
+        });
     }
 
     private static void MapInsights(RouteGroupBuilder g)

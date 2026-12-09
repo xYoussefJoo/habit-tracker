@@ -1,14 +1,41 @@
 "use client";
 
 import Link from "next/link";
+import { useInbox } from "@/lib/queries";
+import { useOnline } from "./PwaStatus";
 import type { Totals } from "@/lib/types";
 
 export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-semibold">{title}</h1>
-      {children}
+      <div className="flex items-center gap-2">
+        {children}
+        <InboxBell />
+      </div>
     </header>
+  );
+}
+
+/** Bell with the unread count as a number (not just a colored dot). */
+function InboxBell() {
+  const inbox = useInbox();
+  const unread = inbox.data?.unread ?? 0;
+  return (
+    <Link
+      href="/notifications"
+      className="btn-outline relative size-10 px-0"
+      aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+      {unread > 0 && (
+        <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-semibold leading-5 text-accent-fg">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -68,8 +95,10 @@ export function Section({ title, children, aside }: { title: string; children: R
 }
 
 export function LoadState({ isPending, error }: { isPending: boolean; error: unknown }) {
-  if (isPending) return <p role="status" className="py-10 text-center text-muted">Loading…</p>;
-  if (error) return <p role="alert" className="card p-4 text-sm text-danger">Couldn&apos;t load this. Pull to refresh or try again.</p>;
+  const online = useOnline();
+  if (isPending && online) return <p role="status" className="py-10 text-center text-muted">Loading…</p>;
+  if (!online) return <p role="status" className="card p-4 text-sm text-muted">This needs a connection. It will load when you&apos;re back online.</p>;
+  if (error) return <p role="alert" className="card p-4 text-sm text-danger">Couldn&apos;t load this. Try again in a moment.</p>;
   return null;
 }
 

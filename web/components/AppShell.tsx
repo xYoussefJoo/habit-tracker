@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { useActiveSession, useMe } from "@/lib/queries";
 import { formatClock } from "@/lib/timer";
 import { useElapsed } from "@/lib/useNow";
+import { PwaStatus, useOnline } from "./PwaStatus";
 
 const NAV = [
   { href: "/", label: "Today", icon: "M12 3v2m0 14v2m9-9h-2M5 12H3m14.36-6.36-1.41 1.41M7.05 16.95l-1.41 1.41m0-12.72 1.41 1.41m9.9 9.9 1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" },
@@ -62,6 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isLogin = pathname.startsWith("/login");
   const me = useMe();
+  const online = useOnline();
 
   const unauthorized = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => {
@@ -96,7 +98,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <main className="mx-auto w-full max-w-3xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pt-8 md:pb-12">
-        {me.isError && !unauthorized && (
+        <PwaStatus />
+        {me.isError && !unauthorized && online && (
           <p role="alert" className="card mb-4 border-warn bg-warn-soft p-3 text-sm text-warn">
             Can&apos;t reach the server right now. Showing what we can.
           </p>

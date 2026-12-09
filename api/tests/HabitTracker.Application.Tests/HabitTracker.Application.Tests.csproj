@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\HabitTracker.Application\HabitTracker.Application.csproj" />
     <ProjectReference Include="..\..\src\HabitTracker.Infrastructure\HabitTracker.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\HabitTracker.Api\HabitTracker.Api.csproj" />
   </ItemGroup>
 
 </Project>

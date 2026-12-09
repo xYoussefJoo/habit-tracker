@@ -139,6 +139,12 @@ public sealed class ScheduledNotification
     public string DedupeKey { get; set; } = "";
     public NotificationStatus Status { get; set; }
     public int Attempts { get; set; }
+
+    /// <summary>Claim lock: a dispatcher owns the row until this time (safe concurrent runs).</summary>
+    public DateTime? LockedUntil { get; set; }
+
+    /// <summary>Held back by quiet hours; released ones may be combined into one push.</summary>
+    public bool Deferred { get; set; }
     public DateTime? SentAt { get; set; }
     public string? Error { get; set; }
 }

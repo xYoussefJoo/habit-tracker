@@ -6,6 +6,14 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Habits",
   description: "Personal habit and focus tracker",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  // iOS: full-screen when opened from the Home Screen (required for Web Push on iPhone).
+  appleWebApp: { capable: true, title: "Habits", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
