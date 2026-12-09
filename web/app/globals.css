@@ -1,46 +1,63 @@
 @import "tailwindcss";
 
-/* Colors are tokens; dark mode follows the system preference. */
+/*
+ * Daymark design tokens (docs/brand.md). Components use these roles, never raw hex.
+ *
+ * Brand palette:  Forest #315C47 · Cream #F7F6F0 · Amber #E8A15D · Sage #DCE7D9 · Ink #202722
+ *   accent     Forest – primary buttons, active navigation, key actions
+ *   bg         Cream  – page background
+ *   highlight  Amber  – timer highlights and small accents ONLY. In light mode amber is 2:1 on cream,
+ *                       so it never carries meaning alone: it sits next to a label, or behind ink text (7:1).
+ *   sage       Sage   – gentle progress states (tracks, soft fills, active-nav background)
+ *   text       Ink    – primary text
+ * Every text pair is ≥ 4.5:1 in both modes (contrast table in docs/brand.md).
+ */
 :root {
-  --bg: #f6f7f4;
-  --surface: #ffffff;
-  --surface-2: #eef0eb;
-  --text: #1c2420;
-  --muted: #5d6862;
-  --border: #dde1da;
-  --accent: #2f7a5f;
-  --accent-fg: #ffffff;
-  --accent-soft: #e2f0ea;
-  --warn: #a15c07;
-  --warn-soft: #fbf0df;
-  --danger: #b4232c;
-  /* Sequential ramp for the consistency calendar (validated: monotone, single hue, light end ≥ 2:1 on surface). */
-  --seq-1: #9bbfb1;
-  --seq-2: #72a491;
-  --seq-3: #4c8b74;
-  --seq-4: #2a6b53;
+  --bg: #f7f6f0;            /* Cream */
+  --surface: #ffffff;       /* cards sit slightly brighter than the cream page */
+  --surface-2: #efeee6;     /* neutral warm fill for inputs/segmented controls */
+  --text: #202722;          /* Ink */
+  --muted: #5b655e;         /* ink at reading strength: 5.6:1 on cream, 4.75:1 on sage */
+  --border: #dcddd3;
+  --accent: #315c47;        /* Forest */
+  --accent-fg: #ffffff;     /* 7.6:1 on forest */
+  --accent-soft: #dce7d9;   /* Sage */
+  --sage: #dce7d9;          /* Sage: progress tracks */
+  --highlight: #e8a15d;     /* Amber */
+  --highlight-ink: #202722; /* text placed ON amber (7:1) */
+  --warn: #8a5216;          /* amber, darkened for readable text (5.5:1 on warn-soft) */
+  --warn-soft: #fbebd8;     /* amber tint */
+  --danger: #b4232c;        /* errors only (status, not brand) */
+  /* Consistency calendar ramp: forest, light→dark (validated: monotone, single hue, light end ≥ 2:1). */
+  --seq-1: #a0bdab;
+  --seq-2: #779f87;
+  --seq-3: #527e65;
+  --seq-4: #315c47;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
+  /* Dark steps derived from the same five colors and checked against the dark surface, not inverted. */
   :root {
-    --bg: #121614;
-    --surface: #1a201d;
-    --surface-2: #232a26;
-    --text: #e8ece9;
-    --muted: #9aa59f;
-    --border: #2f3833;
-    --accent: #5cc29b;
-    --accent-fg: #0d1a14;
-    --accent-soft: #1d3329;
-    --warn: #e7a74e;
-    --warn-soft: #33281a;
+    --bg: #141a16;
+    --surface: #1b221e;
+    --surface-2: #252e28;
+    --text: #f1f0e8;          /* cream-tinted ink */
+    --muted: #a6b0a8;
+    --border: #2e3832;
+    --accent: #8cc4a5;        /* forest lifted for a dark background (8.2:1) */
+    --accent-fg: #13211a;
+    --accent-soft: #26382e;   /* sage, dark */
+    --sage: #26382e;
+    --highlight: #e8a15d;     /* amber reads well on dark (7.5:1) */
+    --highlight-ink: #202722;
+    --warn: #f2c18f;
+    --warn-soft: #3a2c1c;
     --danger: #f2777e;
-    /* Dark steps chosen on their own and validated against the dark surface, not a flip of the light ramp. */
-    --seq-1: #356353;
-    --seq-2: #428570;
-    --seq-3: #4fa586;
-    --seq-4: #62c9a1;
+    --seq-1: #375745;
+    --seq-2: #4c765f;
+    --seq-3: #6a9b80;
+    --seq-4: #8cc4a5;
     color-scheme: dark;
   }
 }
@@ -55,6 +72,9 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-sage: var(--sage);
+  --color-highlight: var(--highlight);
+  --color-highlight-ink: var(--highlight-ink);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);

@@ -34,7 +34,7 @@ function IosGuidance() {
       <ol className="mt-1 list-decimal pl-5 text-muted">
         <li>In Safari, tap the Share button.</li>
         <li>Choose <span className="font-medium text-text">Add to Home Screen</span>.</li>
-        <li>Open Habits from the new icon, then come back here.</li>
+        <li>Open Daymark from the new icon, then come back here.</li>
       </ol>
     </div>
   );

@@ -34,6 +34,9 @@ export default function LoginPage() {
     <main className="flex min-h-dvh items-center justify-center p-4">
       <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6" aria-labelledby="login-title">
         <div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative brand mark */}
+          <img src="/icons/daymark.svg" alt="" width={56} height={56} className="mb-4 size-14" />
+          <p className="text-sm font-semibold tracking-wide text-accent">Daymark</p>
           <h1 id="login-title" className="text-2xl font-semibold">Welcome back</h1>
           <p className="mt-1 text-sm text-muted">Sign in to see today&apos;s plan.</p>
         </div>

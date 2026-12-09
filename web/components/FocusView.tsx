@@ -54,10 +54,13 @@ function ActiveTimer() {
   return (
     <section className="card p-6 text-center" aria-label="Current session">
       <p className="text-sm text-muted">{s.label ?? "Focus time"}</p>
-      <p role="timer" aria-label={`Elapsed ${formatMinutes(elapsed)}`} className={`my-4 font-mono text-6xl font-semibold tabular-nums sm:text-7xl ${paused ? "text-muted" : ""}`}>
+      <p role="timer" aria-label={`Elapsed ${formatMinutes(elapsed)}`} className={`mt-4 font-mono text-6xl font-semibold tabular-nums sm:text-7xl ${paused ? "text-muted" : ""}`}>
         {formatClock(elapsed)}
       </p>
-      <p className="mb-6 text-sm font-medium" aria-live="polite">
+      {/* Amber timer highlight: an underline that is solid while running, faint when paused (the label says which). */}
+      <span aria-hidden="true" className={`mx-auto mt-2 mb-4 block h-1 w-24 rounded-full ${paused ? "bg-sage" : "bg-highlight"}`} />
+      <p className="mb-6 inline-flex items-center gap-2 text-sm font-medium" aria-live="polite">
+        <span aria-hidden="true" className={`size-2 rounded-full ${paused ? "bg-muted" : "animate-pulse bg-highlight"}`} />
         {paused ? "Paused" : "Running"}
       </p>
 

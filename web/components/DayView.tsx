@@ -258,13 +258,13 @@ function HabitLine({
           </p>
           {progress &&
             (progress.continuous ? (
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sage" aria-hidden="true">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${(progress.done / progress.target) * 100}%` }} />
               </div>
             ) : (
               <div className="mt-1.5 flex gap-1" aria-hidden="true">
                 {Array.from({ length: progress.target }, (_, i) => (
-                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i < progress.done ? "bg-accent" : "bg-surface-2"}`} />
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i < progress.done ? "bg-accent" : "bg-sage"}`} />
                 ))}
               </div>
             ))}

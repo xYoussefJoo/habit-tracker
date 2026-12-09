@@ -4,15 +4,18 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Habits",
-  description: "Personal habit and focus tracker",
+  title: "Daymark",
+  description: "Daymark: a calm personal habit and focus tracker",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    icon: [
+      { url: "/icons/daymark.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   // iOS: full-screen when opened from the Home Screen (required for Web Push on iPhone).
-  appleWebApp: { capable: true, title: "Habits", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Daymark", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
@@ -21,8 +24,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#121614" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f6f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#141a16" },
   ],
 };
 

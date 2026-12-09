@@ -102,6 +102,14 @@ Choices made where the build prompt didn't specify, or where it conflicted with 
 69. **Endpoint-table test:** builds the real route table so binding errors (like a DELETE body without `[FromBody]`) fail a test instead of crashing at startup.
 70. **Note for local testing on Windows:** Git Bash's `date` has no time-zone database (`TZ=Africa/Cairo` silently gives UTC). Use .NET or PowerShell for local times.
 
+## Visual identity: Daymark (2026-12-09)
+
+71. **The app is named Daymark** (title, manifest, sidebar, login, notification fallback title). The full identity is in `docs/brand.md`.
+72. **The five brand colors are mapped to roles:** accent = Forest, bg = Cream, highlight = Amber, sage = Sage, text = Ink. The only extra tokens are for readable contrast (muted, surface, warn shades) and errors (danger). Dark mode uses its own derived steps, checked separately.
+73. **Amber is decorative in light mode** (2:1 on cream). It is only used as a fill behind ink text, or next to a label that says the same thing.
+74. **Calendar ramp rebuilt from forest** and re-validated (light `#A0BDAB→#315C47`, dark `#375745→#8CC4A5`).
+75. **Icons are rendered from the SVG mark** (master, maskable, Apple, badge) with headless Chrome. `favicon.ico` replaces the create-next-app default. The old `make-icons.mjs` was removed so it can't overwrite the brand icons.
+
 ## Later ideas
 - Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
 - CSV import (for example, history exported from Notion as CSV).

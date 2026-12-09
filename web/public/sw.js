@@ -76,10 +76,10 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Habits", body: event.data ? event.data.text() : "" };
+    data = { title: "Daymark", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Habits", {
+    self.registration.showNotification(data.title || "Daymark", {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",

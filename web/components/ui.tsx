@@ -64,11 +64,12 @@ export function ProgressSummary({ totals, scope }: { totals: Totals; scope: "day
           {done} of {planned} planned done
         </p>
         {bonus > 0 && (
-          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">+{bonus} bonus</span>
+          // Amber highlight with ink text (7:1); the "+N bonus" words carry the meaning.
+          <span className="rounded-full bg-highlight px-2.5 py-0.5 text-xs font-semibold text-highlight-ink">+{bonus} bonus</span>
         )}
       </div>
       <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2"
+        className="mt-3 h-2 overflow-hidden rounded-full bg-sage"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={planned}

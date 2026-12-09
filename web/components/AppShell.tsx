@@ -49,7 +49,8 @@ function ActiveSessionBanner() {
       className="mb-4 flex items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-fg hover:opacity-90"
       aria-label={`Focus session ${s.state === "Paused" ? "paused" : "running"}: ${s.label ?? "focus time"}, ${formatClock(elapsed)}. Open focus.`}
     >
-      <span aria-hidden="true" className={`size-2.5 rounded-full bg-accent-fg ${s.state === "Running" ? "animate-pulse" : "opacity-50"}`} />
+      {/* Amber timer highlight (3.5:1 on forest); the "Paused · " text and aria-label carry the state. */}
+      <span aria-hidden="true" className={`size-2.5 rounded-full ${s.state === "Running" ? "animate-pulse bg-highlight" : "bg-accent-fg opacity-50"}`} />
       <span className="min-w-0 flex-1 truncate text-sm font-medium">
         {s.state === "Paused" ? "Paused · " : ""}{s.label ?? "Focus time"}
       </span>
@@ -83,7 +84,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh md:flex">
       <nav aria-label="Main" className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 border-r border-border bg-surface p-4 md:flex">
-        <p className="mb-4 px-3 text-lg font-semibold">Habits</p>
+        <p className="mb-4 flex items-center gap-2.5 px-3 text-lg font-semibold">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative brand mark */}
+          <img src="/icons/daymark.svg" alt="" width={28} height={28} className="size-7" />
+          Daymark
+        </p>
         {NAV.map((n) => (
           <Link
             key={n.href}

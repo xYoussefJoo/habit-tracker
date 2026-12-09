@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Daymark app icon</title>
+  <rect width="512" height="512" rx="142" fill="#315C47"/>
+  <path d="M218 83h76M256 83V58" fill="none" stroke="#F7F6F0" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="256" cy="275" r="155" fill="#F7F6F0"/>
+  <circle cx="256" cy="275" r="122" fill="none" stroke="#DCE7D9" stroke-width="9"/>
+  <path d="M256 188v91l61 38" fill="none" stroke="#315C47" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="275" r="16" fill="#E8A15D"/>
+  <path d="m368 374 22 22 46-53" fill="none" stroke="#E8A15D" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
