@@ -6,15 +6,20 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public errors?: Record<string, string[]>,
+    /** Machine-readable reason on 409s, e.g. "session_open" or "session_overlap". */
+    public code?: string,
+    public problem: Problem = {},
   ) {
     super(message);
   }
 }
 
-interface Problem {
+export interface Problem {
   title?: string;
   detail?: string;
+  code?: string;
   errors?: Record<string, string[]>;
+  [extension: string]: unknown;
 }
 
 function readCookie(name: string): string | null {
@@ -68,7 +73,7 @@ export async function api<T = void>(path: string, method: Method = "GET", body?:
       }
     }
 
-    throw new ApiError(res.status, problem.detail ?? problem.title ?? `Request failed (${res.status})`, problem.errors);
+    throw new ApiError(res.status, problem.detail ?? problem.title ?? `Request failed (${res.status})`, problem.errors, problem.code, problem);
   }
 
   return parse<T>(res);

@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ApiError } from "@/lib/api";
-import { useMe } from "@/lib/queries";
+import { useActiveSession, useMe } from "@/lib/queries";
+import { formatClock } from "@/lib/timer";
+import { useElapsed } from "@/lib/useNow";
 
 const NAV = [
   { href: "/", label: "Today", icon: "M12 3v2m0 14v2m9-9h-2M5 12H3m14.36-6.36-1.41 1.41M7.05 16.95l-1.41 1.41m0-12.72 1.41 1.41m9.9 9.9 1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" },
+  { href: "/focus", label: "Focus", icon: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
   { href: "/week", label: "Week", icon: "M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
   { href: "/manage", label: "Manage", icon: "M4 6h16M4 12h10M4 18h7" },
   { href: "/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z" },
@@ -23,7 +26,29 @@ function Icon({ d }: { d: string }) {
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/day");
+  if (href === "/focus") return pathname.startsWith("/focus") || pathname.startsWith("/sessions");
   return pathname.startsWith(href);
+}
+
+/** Shown on every screen except Focus while a session is running or paused. */
+function ActiveSessionBanner() {
+  const active = useActiveSession();
+  const elapsed = useElapsed(active.data, active.dataUpdatedAt);
+  const s = active.data;
+  if (!s) return null;
+  return (
+    <Link
+      href="/focus"
+      className="mb-4 flex items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-fg hover:opacity-90"
+      aria-label={`Focus session ${s.state === "Paused" ? "paused" : "running"}: ${s.label ?? "focus time"}, ${formatClock(elapsed)}. Open focus.`}
+    >
+      <span aria-hidden="true" className={`size-2.5 rounded-full bg-accent-fg ${s.state === "Running" ? "animate-pulse" : "opacity-50"}`} />
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        {s.state === "Paused" ? "Paused · " : ""}{s.label ?? "Focus time"}
+      </span>
+      <span className="font-mono text-sm font-semibold tabular-nums">{formatClock(elapsed)}</span>
+    </Link>
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -70,12 +95,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Can&apos;t reach the server right now. Showing what we can.
           </p>
         )}
+        {!pathname.startsWith("/focus") && <ActiveSessionBanner />}
         {children}
       </main>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {NAV.map((n) => (
           <Link

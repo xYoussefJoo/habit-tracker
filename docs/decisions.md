@@ -62,6 +62,18 @@ Choices made where the build prompt didn't specify, or where it conflicted with 
 41. **No web fonts:** the system font stack keeps the CSP simple (`font-src 'self'`) and the app fast.
 42. **Windows PowerShell 5.1 note for scripts:** `build.ps1` uses `$ErrorActionPreference = "Continue"` and checks `$LASTEXITCODE`, because 5.1 turns npm's stderr output into terminating errors.
 
+## Phase 3 (2026-12-09)
+
+43. **Rule 5 (one open session) is enforced twice:** a filtered unique index in the database, and a 409 `session_open` from `POST /sessions/start`. The client then asks "Finish it and start this one?" and retries with `?finishOpen=true`, which finishes the old session in the same request.
+44. **409s carry a machine-readable `code`** (`session_open`, `session_overlap`, `session_state`) in ProblemDetails, so the client knows which prompt to show.
+45. **Timer:** the API returns `closedSeconds`, `openSegmentStartedAt` and `serverNow`. The client computes `closed + (now + offset − openSegmentStart)`, with `offset = serverNow − dataUpdatedAt`. A wrong device clock doesn't skew it. The active session refetches when the window regains focus or becomes visible.
+46. **Manual add/edit uses the user's local wall time** (`startLocal`/`endLocal`), converted on the server with their time zone. Responses include both UTC instants and `*Local` display times, so the browser never converts time zones. An end time earlier than the start means the next day.
+47. **Manual sessions:** end must be after start, at most 24 h, and not in the future. Overlap returns 409 `session_overlap`, and `?force=true` saves anyway (rule 7). An open session counts as running until now.
+48. **Editing a session's times replaces its segments with one segment.** Pauses inside an edited range are dropped. Only finished sessions can be edited. Open ones can be discarded.
+49. **Auto-complete (rule 4):** only *finished* sessions count. Reaching the target creates a Done entry with Source=FocusSession, or upgrades a rest day to Done. Falling below the target removes only FocusSession entries. A manual Done is never touched. Known edge: if a rest day was upgraded and the time is then removed, the day becomes "no entry" rather than going back to "rest day".
+50. **SQL Server drops `DateTimeKind`.** An EF converter marks every stored `DateTime` as UTC, so JSON always ends with `Z`.
+51. **Focus is its own tab** (5 tabs on phone). History is at `/sessions?week=`. An active-session banner shows on every screen except Focus.
+
 ## Later ideas
 - Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
 - CSV import (for example, history exported from Notion as CSV).

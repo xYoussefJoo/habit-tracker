@@ -70,6 +70,44 @@ export interface DayHabit {
   habit: Habit;
   isPlanned: boolean;
   entry: Entry | null;
+  /** Focus minutes linked to this habit on the day (running sessions included). */
+  focusMinutes: number;
+}
+
+export type SessionState = "Running" | "Paused" | "Finished";
+
+/** UTC instants end in "Z"; *Local fields are the user's wall time with no zone (for display only). */
+export interface Session {
+  id: string;
+  state: SessionState;
+  localDate: IsoDate;
+  startedAt: string;
+  endedAt: string | null;
+  startedAtLocal: string;
+  endedAtLocal: string | null;
+  closedSeconds: number;
+  openSegmentStartedAt: string | null;
+  durationSeconds: number;
+  habitId: string | null;
+  taskId: string | null;
+  areaId: string | null;
+  label: string | null;
+  note: string | null;
+  isManual: boolean;
+  serverNow: string;
+}
+
+export interface SessionLinks {
+  habitId: string | null;
+  taskId: string | null;
+  areaId: string | null;
+}
+
+export interface SessionInput extends SessionLinks {
+  /** Local wall time "YYYY-MM-DDTHH:mm:ss" in the user's time zone. */
+  startLocal: string;
+  endLocal: string;
+  note: string | null;
 }
 
 export interface WeeklyHabit {
@@ -88,6 +126,8 @@ export interface Day {
   tasks: Task[];
   stillOpenFromEarlier: Task[];
   totals: Totals;
+  sessions: Session[];
+  focusMinutes: number;
 }
 
 export interface WeekDay {

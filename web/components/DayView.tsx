@@ -58,6 +58,21 @@ export function DayView({ date }: { date: IsoDate | null }) {
 
       <ProgressSummary totals={d.totals} scope="day" />
 
+      {(isToday || d.focusMinutes > 0) && (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          {isToday && (
+            <Link href="/focus" className="btn-primary">
+              Start focus
+            </Link>
+          )}
+          {d.focusMinutes > 0 && (
+            <Link href={`/sessions?week=${d.date}`} className="text-sm text-muted underline-offset-2 hover:underline">
+              {d.focusMinutes} min of focus{isToday ? " today" : ""} · history
+            </Link>
+          )}
+        </div>
+      )}
+
       {actionError && (
         <p role="alert" className="card mb-4 border-danger p-3 text-sm text-danger">
           {actionError}
@@ -80,7 +95,7 @@ export function DayView({ date }: { date: IsoDate | null }) {
         ) : (
           <ul className="card divide-y divide-border">
             {planned.map((h) => (
-              <HabitRow key={h.habit.id} item={h} date={d.date} disabled={isFuture} workDays={workDays} onError={setActionError} />
+              <HabitRow key={h.habit.id} item={h} date={d.date} disabled={isFuture} canFocus={isToday} workDays={workDays} onError={setActionError} />
             ))}
           </ul>
         )}
@@ -90,7 +105,7 @@ export function DayView({ date }: { date: IsoDate | null }) {
         <Section title="This week">
           <ul className="card divide-y divide-border">
             {d.weekly.map((w) => (
-              <WeeklyRow key={w.habit.id} item={w} date={d.date} disabled={isFuture} onError={setActionError} />
+              <WeeklyRow key={w.habit.id} item={w} date={d.date} disabled={isFuture} canFocus={isToday} onError={setActionError} />
             ))}
           </ul>
         </Section>
@@ -115,7 +130,7 @@ export function DayView({ date }: { date: IsoDate | null }) {
           <p className="mt-2 mb-2 text-sm text-muted">Doing one anyway counts as a bonus.</p>
           <ul className="card divide-y divide-border">
             {unplanned.map((h) => (
-              <HabitRow key={h.habit.id} item={h} date={d.date} workDays={workDays} onError={setActionError} />
+              <HabitRow key={h.habit.id} item={h} date={d.date} canFocus={isToday} workDays={workDays} onError={setActionError} />
             ))}
           </ul>
         </details>
@@ -134,22 +149,32 @@ function HabitRow({
   item,
   date,
   disabled,
+  canFocus,
   workDays,
   onError,
 }: {
   item: DayHabit;
   date: IsoDate;
   disabled?: boolean;
+  canFocus: boolean;
   workDays: string;
   onError: (msg: string | null) => void;
 }) {
+  const h = item.habit;
+  // Timed habits show progress toward the target; sessions complete them automatically (rule 4).
+  const detail =
+    h.kind === "Timed" && h.targetMinutes
+      ? `${item.focusMinutes} of ${h.targetMinutes} min${h.goal ? ` · ${h.goal}` : ""}`
+      : (h.goal ?? describeSchedule(h.currentSchedule, workDays));
   return (
     <HabitLine
-      habit={item.habit}
+      habit={h}
       entry={item.entry}
       date={date}
       disabled={disabled}
-      detail={item.habit.goal ?? describeSchedule(item.habit.currentSchedule, workDays)}
+      canFocus={canFocus}
+      detail={detail}
+      progress={h.kind === "Timed" && h.targetMinutes ? { done: Math.min(item.focusMinutes, h.targetMinutes), target: h.targetMinutes, continuous: true } : undefined}
       onError={onError}
     />
   );
@@ -159,11 +184,13 @@ function WeeklyRow({
   item,
   date,
   disabled,
+  canFocus,
   onError,
 }: {
   item: WeeklyHabit;
   date: IsoDate;
   disabled?: boolean;
+  canFocus: boolean;
   onError: (msg: string | null) => void;
 }) {
   return (
@@ -172,6 +199,7 @@ function WeeklyRow({
       entry={item.entry}
       date={date}
       disabled={disabled}
+      canFocus={canFocus}
       detail={`${item.done} of ${item.target} this week`}
       progress={{ done: item.done, target: item.target }}
       onError={onError}
@@ -184,6 +212,7 @@ function HabitLine({
   entry,
   date,
   disabled,
+  canFocus,
   detail,
   progress,
   onError,
@@ -192,8 +221,9 @@ function HabitLine({
   entry: Entry | null;
   date: IsoDate;
   disabled?: boolean;
+  canFocus: boolean;
   detail: string;
-  progress?: { done: number; target: number };
+  progress?: { done: number; target: number; continuous?: boolean };
   onError: (msg: string | null) => void;
 }) {
   const setEntry = useSetEntry();
@@ -223,13 +253,18 @@ function HabitLine({
             {label && <span className="font-medium text-text">{label} · </span>}
             {detail}
           </p>
-          {progress && (
-            <div className="mt-1.5 flex gap-1" aria-hidden="true">
-              {Array.from({ length: progress.target }, (_, i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-full ${i < progress.done ? "bg-accent" : "bg-surface-2"}`} />
-              ))}
-            </div>
-          )}
+          {progress &&
+            (progress.continuous ? (
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${(progress.done / progress.target) * 100}%` }} />
+              </div>
+            ) : (
+              <div className="mt-1.5 flex gap-1" aria-hidden="true">
+                {Array.from({ length: progress.target }, (_, i) => (
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${i < progress.done ? "bg-accent" : "bg-surface-2"}`} />
+                ))}
+              </div>
+            ))}
           {entry?.note && !noteOpen && <p className="mt-1 text-sm italic text-muted">“{entry.note}”</p>}
         </div>
         {!disabled && (
@@ -258,6 +293,11 @@ function HabitLine({
                 <MenuItem onClick={() => { setMenuOpen(false); setNote(entry?.note ?? ""); setNoteOpen(true); }}>
                   {entry?.note ? "Edit note" : "Add note"}
                 </MenuItem>
+                {canFocus && (
+                  <Link href={`/focus?habit=${habit.id}`} role="menuitem" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2">
+                    Start session
+                  </Link>
+                )}
               </div>
             )}
           </div>

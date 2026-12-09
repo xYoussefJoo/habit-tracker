@@ -11,6 +11,9 @@ import type {
   IsoDate,
   Me,
   ScheduleInput,
+  Session,
+  SessionInput,
+  SessionLinks,
   Settings,
   Task,
   TaskInput,
@@ -24,6 +27,8 @@ export const keys = {
   habits: (archived: boolean) => ["habits", archived] as const,
   areas: ["areas"] as const,
   settings: ["settings"] as const,
+  activeSession: ["sessions", "active"] as const,
+  sessions: (from: IsoDate, to: IsoDate) => ["sessions", from, to] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<Me>("/auth/me"), staleTime: 5 * 60_000 });
@@ -124,6 +129,66 @@ export function useSaveArea() {
 export function useDeleteArea() {
   const done = useInvalidatePlan();
   return useMutation({ mutationFn: (id: string) => api(`/areas/${id}`, "DELETE"), onSuccess: done });
+}
+
+// ---------- Focus sessions ----------
+
+/** The running/paused session, or null. Refetches when the app regains focus (visibilitychange). */
+export const useActiveSession = () =>
+  useQuery({
+    queryKey: keys.activeSession,
+    queryFn: async () => (await api<Session | undefined>("/sessions/active")) ?? null,
+    staleTime: 15_000,
+    refetchOnWindowFocus: "always",
+  });
+
+export const useSessions = (from: IsoDate, to: IsoDate) =>
+  useQuery({ queryKey: keys.sessions(from, to), queryFn: () => api<Session[]>(`/sessions?from=${from}&to=${to}`) });
+
+/** Session changes can complete a timed habit, so refresh plan data too. */
+function useInvalidateSessions() {
+  const qc = useQueryClient();
+  const plan = useInvalidatePlan();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: keys.activeSession }),
+      qc.invalidateQueries({ queryKey: ["sessions"] }),
+      plan(),
+    ]);
+}
+
+export function useStartSession() {
+  const done = useInvalidateSessions();
+  return useMutation({
+    mutationFn: (v: { links: SessionLinks; note?: string | null; finishOpen?: boolean }) =>
+      api<Session>(`/sessions/start${v.finishOpen ? "?finishOpen=true" : ""}`, "POST", { ...v.links, note: v.note ?? null }),
+    onSuccess: done,
+  });
+}
+
+export function useSessionAction() {
+  const done = useInvalidateSessions();
+  return useMutation({
+    mutationFn: (v: { id: string; action: "pause" | "resume" | "finish"; note?: string | null }) =>
+      api<Session>(`/sessions/${v.id}/${v.action}`, "POST", v.action === "finish" ? { note: v.note ?? null } : undefined),
+    onSuccess: done,
+  });
+}
+
+export function useSaveSession() {
+  const done = useInvalidateSessions();
+  return useMutation({
+    mutationFn: (v: { id?: string; input: SessionInput; force?: boolean }) => {
+      const q = v.force ? "?force=true" : "";
+      return v.id ? api<Session>(`/sessions/${v.id}${q}`, "PUT", v.input) : api<Session>(`/sessions${q}`, "POST", v.input);
+    },
+    onSuccess: done,
+  });
+}
+
+export function useDeleteSession() {
+  const done = useInvalidateSessions();
+  return useMutation({ mutationFn: (id: string) => api(`/sessions/${id}`, "DELETE"), onSuccess: done });
 }
 
 export function useSaveSettings() {
