@@ -31,12 +31,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
-      <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6" aria-labelledby="login-title">
+    // Brand moment: forest page, cream card. Everything inside the card uses the normal (light) tokens.
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-hero p-4">
+      <div className="flex flex-col items-center gap-3 text-hero-fg">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative brand mark */}
+        <img src="/icons/daymark.svg" alt="" width={72} height={72} className="size-18 rounded-[1.4rem] ring-1 ring-hero-fg/25" />
+        <p className="display text-3xl font-semibold">Daymark</p>
+        <p className="text-sm text-hero-muted">Small steps, marked every day.</p>
+      </div>
+      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-3xl bg-bg p-6 shadow-xl" aria-labelledby="login-title">
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative brand mark */}
-          <img src="/icons/daymark.svg" alt="" width={56} height={56} className="mb-4 size-14" />
-          <p className="text-sm font-semibold tracking-wide text-accent">Daymark</p>
           <h1 id="login-title" className="text-2xl font-semibold">Welcome back</h1>
           <p className="mt-1 text-sm text-muted">Sign in to see today&apos;s plan.</p>
         </div>

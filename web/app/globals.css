@@ -28,6 +28,17 @@
   --warn: #8a5216;          /* amber, darkened for readable text (5.5:1 on warn-soft) */
   --warn-soft: #fbebd8;     /* amber tint */
   --danger: #b4232c;        /* errors only (status, not brand) */
+  /* Brand surfaces: the forest sidebar and "hero" cards (Today summary, Focus timer). */
+  --hero: #315c47;          /* Forest */
+  --hero-fg: #f7f6f0;       /* Cream on forest: 7.1:1 */
+  --hero-muted: #c5d3c8;    /* 4.9:1 on forest */
+  --hero-track: #24463a;    /* amber bar on it: 4.8:1 */
+  --nav: #315c47;
+  --nav-fg: #c5d3c8;        /* idle items 4.9:1 */
+  --nav-active-bg: #f7f6f0; /* active pill: forest text on cream 7.1:1 */
+  --nav-active-fg: #315c47;
+  --label: #4a6b5a;         /* section labels: forest-tinted, 5.5:1 on cream */
+  --shadow: 0 1px 2px rgb(32 39 34 / 0.05), 0 4px 16px -6px rgb(32 39 34 / 0.08);
   /* Consistency calendar ramp: forest, light→dark (validated: monotone, single hue, light end ≥ 2:1). */
   --seq-1: #a0bdab;
   --seq-2: #779f87;
@@ -54,6 +65,16 @@
     --warn: #f2c18f;
     --warn-soft: #3a2c1c;
     --danger: #f2777e;
+    --hero: #1f3a2d;        /* deep forest */
+    --hero-fg: #f1f0e8;     /* 10.8:1 */
+    --hero-muted: #b8c7bc;  /* 7.0:1 */
+    --hero-track: #163024;  /* amber bar 6.5:1 */
+    --nav: #17221c;
+    --nav-fg: #b8c7bc;      /* 9.3:1 */
+    --nav-active-bg: #8cc4a5;
+    --nav-active-fg: #13211a; /* 8.4:1 */
+    --label: #9fb8a8;       /* 8.3:1 */
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
     --seq-1: #375745;
     --seq-2: #4c765f;
     --seq-3: #6a9b80;
@@ -73,6 +94,17 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
   --color-sage: var(--sage);
+  --color-hero: var(--hero);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-track: var(--hero-track);
+  --color-nav: var(--nav);
+  --color-nav-fg: var(--nav-fg);
+  --color-nav-active-bg: var(--nav-active-bg);
+  --color-nav-active-fg: var(--nav-active-fg);
+  --color-label: var(--label);
+  /* Fonts are self-hosted by next/font at build time (CSP stays font-src 'self'); fallbacks keep it safe if absent. */
+  --font-display: var(--font-fraunces, Georgia), ui-serif, Georgia, serif;
   --color-highlight: var(--highlight);
   --color-highlight-ink: var(--highlight-ink);
   --color-warn: var(--warn);
@@ -82,7 +114,15 @@
   --color-seq-2: var(--seq-2);
   --color-seq-3: var(--seq-3);
   --color-seq-4: var(--seq-4);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-dmsans, ui-sans-serif), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Headings and big numbers use the warm serif; everything else the sans. */
+h1,
+.display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
 }
 
 html,
@@ -106,21 +146,37 @@ body {
 /* Tailwind v4: shared component classes are utilities so they can build on each other. */
 @utility card {
   @apply rounded-2xl border border-border bg-surface;
+  box-shadow: var(--shadow);
+}
+/* Forest "hero" surface for the one most important card on a screen. */
+@utility hero {
+  @apply rounded-2xl bg-hero text-hero-fg;
+  box-shadow: var(--shadow);
+}
+@utility section-label {
+  @apply text-xs font-semibold uppercase tracking-[0.08em] text-label;
 }
 @utility btn {
-  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:opacity-50;
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-50;
 }
 @utility btn-primary {
   @apply btn bg-accent text-accent-fg hover:opacity-90;
 }
 @utility btn-ghost {
-  @apply btn text-text hover:bg-surface-2;
+  @apply btn font-medium text-text hover:bg-surface-2;
 }
 @utility btn-outline {
-  @apply btn border border-border bg-surface text-text hover:bg-surface-2;
+  @apply btn border border-border bg-surface text-text hover:border-accent hover:bg-sage/40;
+}
+/* Secondary action on a hero (forest) surface. */
+@utility btn-on-hero {
+  @apply btn border border-hero-muted/50 text-hero-fg hover:bg-hero-fg/10;
+}
+@utility btn-hero-primary {
+  @apply btn bg-hero-fg text-hero hover:opacity-90;
 }
 @utility input {
-  @apply min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text placeholder:text-muted;
+  @apply min-h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text placeholder:text-muted focus:border-accent;
 }
 @utility label {
   @apply mb-1 block text-sm font-medium text-text;

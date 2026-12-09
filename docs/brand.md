@@ -45,6 +45,20 @@ Supporting tokens derived from the palette, added **only for readable contrast**
 
 **Dark mode** uses the same five colors adjusted for a dark background, not an inverted theme: forest is lifted to `#8CC4A5` so it reads on dark, sage becomes a deep `#26382E`, the text is cream-tinted, and amber stays `#E8A15D`.
 
+## Surfaces and type
+
+| Surface | Light | Dark | Used for |
+|---|---|---|---|
+| **Hero** (`.hero`, `--hero`) | Forest `#315C47`, cream text | deep forest `#1F3A2D` | The one most important card per screen: today's plan, the focus timer, the running-session banner, the login screen. Its progress line is **amber on a deeper-forest track** (`--hero-track`, 4.8:1). |
+| **Navigation** (`--nav`) | Forest sidebar, idle items `#C5D3C8` (4.9:1), active item = cream pill with forest text (7.1:1) | `#17221C`, active = lifted-forest pill | Desktop sidebar |
+| **Phone tab bar** | white, active tab = **sage pill** behind the icon + bold forest label (6:1) | dark surface, dark-sage pill | Mobile |
+| **Cards** (`.card`) | white on cream, warm border + soft shadow | `#1B221E` | Lists and content |
+| **Section labels** (`.section-label`) | forest-tinted `#4A6B5A` (5.5:1), small caps-style | `#9FB8A8` | "HABITS", "TASKS"… |
+
+Buttons are **pills**: forest primary (`.btn-primary`), white outline (`.btn-outline`). On a hero surface use `.btn-hero-primary` (cream fill, forest text) and `.btn-on-hero` (outline). Unchecked circles use the `--seq-2` ring (3:1 on white, the WCAG non-text minimum).
+
+**Type:** **Fraunces** (warm optical-size serif) for page titles, the brand name and big numbers (`h1`, `.display`), and **DM Sans** for everything else. Both are self-hosted by `next/font` at build time, so the CSP keeps `font-src 'self'` and the browser makes no requests to Google.
+
 ## Contrast (WCAG 2.x, measured)
 
 Every text pair meets AA (≥ 4.5:1):

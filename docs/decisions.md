@@ -118,6 +118,18 @@ Choices made where the build prompt didn't specify, or where it conflicted with 
 79. **Plan guidance:** Free works for one person (external cron + manual `.bak`). Premium adds a custom domain, self-service HTTPS, planned tasks and automatic backups. On Free, HTTPS is activated by support after the first deploy, and the app needs HTTPS before you can sign in.
 80. **Upload method:** SFTP with `app_offline.htm` for updates (works without Visual Studio). Visual Studio Web Deploy is documented as an alternative: run `build.ps1 -SkipPublish` first, and leave the EF migrations section empty (the app migrates on startup).
 
+## Theme v2 + live deploy (2026-12-09)
+
+81. **Theme v2 uses the same five colors with more presence.**
+    - The forest sidebar, hero cards (today's plan, the timer, the session banner, login), and the amber progress line on a deeper-forest track.
+    - Fraunces and DM Sans via `next/font`, self-hosted, so the CSP is unchanged.
+    - Pill buttons, a sage pill for the active phone tab, and 3:1 rings on unchecked circles.
+    - All new pairs are contrast-checked (`docs/brand.md`).
+82. **`deploy.ps1`** deploys with Web Deploy (`msdeploy`) from the site's `.publishSettings`.
+    - `-FirstDeploy` asks for the database connection string and the login password with hidden input. It writes `appsettings.Production.json` **only into the publish folder**, deploys, waits for startup, then removes the seed password from the server.
+    - Updates keep the server's settings file, the `.well-known` folder (HTTPS certificate challenges) and the logs.
+    - The secrets go to `..\daymark-secrets.txt`, outside the repo.
+
 ## Later ideas
 - Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
 - CSV import (for example, history exported from Notion as CSV).

@@ -46,11 +46,11 @@ function ActiveSessionBanner() {
   return (
     <Link
       href="/focus"
-      className="mb-4 flex items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-fg hover:opacity-90"
+      className="hero mb-4 flex items-center gap-3 px-4 py-3 hover:opacity-95"
       aria-label={`Focus session ${s.state === "Paused" ? "paused" : "running"}: ${s.label ?? "focus time"}, ${formatClock(elapsed)}. Open focus.`}
     >
       {/* Amber timer highlight (3.5:1 on forest); the "Paused · " text and aria-label carry the state. */}
-      <span aria-hidden="true" className={`size-2.5 rounded-full ${s.state === "Running" ? "animate-pulse bg-highlight" : "bg-accent-fg opacity-50"}`} />
+      <span aria-hidden="true" className={`size-2.5 rounded-full ${s.state === "Running" ? "animate-pulse bg-highlight" : "bg-hero-muted"}`} />
       <span className="min-w-0 flex-1 truncate text-sm font-medium">
         {s.state === "Paused" ? "Paused · " : ""}{s.label ?? "Focus time"}
       </span>
@@ -83,10 +83,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh md:flex">
-      <nav aria-label="Main" className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 border-r border-border bg-surface p-4 md:flex">
-        <p className="mb-4 flex items-center gap-2.5 px-3 text-lg font-semibold">
+      {/* Forest sidebar: the brand's strongest surface. Active item is a cream pill (7:1); idle items 4.9:1. */}
+      <nav aria-label="Main" className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 bg-nav p-4 md:flex">
+        <p className="display mb-6 flex items-center gap-3 px-2 pt-1 text-2xl font-semibold text-hero-fg">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, decorative brand mark */}
-          <img src="/icons/daymark.svg" alt="" width={28} height={28} className="size-7" />
+          <img src="/icons/daymark.svg" alt="" width={36} height={36} className="size-9 rounded-xl ring-1 ring-hero-fg/25" />
           Daymark
         </p>
         {NAV.map((n) => (
@@ -94,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             key={n.href}
             href={n.href}
             aria-current={isActive(pathname, n.href) ? "page" : undefined}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-text"
+            className="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-nav-fg transition-colors hover:bg-hero-fg/10 hover:text-hero-fg aria-[current=page]:bg-nav-active-bg aria-[current=page]:font-semibold aria-[current=page]:text-nav-active-fg"
           >
             <Icon d={n.icon} />
             {n.label}
@@ -115,16 +116,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-surface/95 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
       >
         {PHONE_NAV.map((n) => (
           <Link
             key={n.href}
             href={n.href}
             aria-current={isActive(pathname, n.href) ? "page" : undefined}
-            className="flex flex-col items-center gap-0.5 py-2 text-xs text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
+            className="group flex flex-col items-center gap-0.5 text-[11px] font-medium text-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent"
           >
-            <Icon d={n.icon} />
+            {/* Active tab: sage pill behind the icon (forest on sage 6:1) plus a bold label, not color alone. */}
+            <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-sage">
+              <Icon d={n.icon} />
+            </span>
             {n.label}
           </Link>
         ))}

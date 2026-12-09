@@ -1,7 +1,12 @@
 ﻿import type { Metadata, Viewport } from "next";
+import { DM_Sans, Fraunces } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
+
+// Downloaded at build time and served from /_next/static (no Google requests from the browser).
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["opsz"] });
+const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dmsans", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Daymark",
@@ -31,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${fraunces.variable} ${dmSans.variable} h-full antialiased`}>
       <body className="min-h-full">
         <Providers>
           <AppShell>{children}</AppShell>

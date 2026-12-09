@@ -120,8 +120,8 @@ function Segmented<T extends string>({
 function Tile({ title, value, sub }: { title: string; value: string; sub: string }) {
   return (
     <section className="card p-4" aria-label={title}>
-      <h2 className="text-sm text-muted">{title}</h2>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      <h2 className="section-label">{title}</h2>
+      <p className="display mt-2 text-3xl font-semibold tabular-nums text-accent">{value}</p>
       <p className="mt-1 text-sm text-muted">{sub}</p>
     </section>
   );

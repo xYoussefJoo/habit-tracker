@@ -52,32 +52,33 @@ function ActiveTimer() {
   };
 
   return (
-    <section className="card p-6 text-center" aria-label="Current session">
-      <p className="text-sm text-muted">{s.label ?? "Focus time"}</p>
-      <p role="timer" aria-label={`Elapsed ${formatMinutes(elapsed)}`} className={`mt-4 font-mono text-6xl font-semibold tabular-nums sm:text-7xl ${paused ? "text-muted" : ""}`}>
+    // Hero card: cream serif digits on forest, amber underline while running (4.8:1 on the forest track).
+    <section className="hero px-6 py-8 text-center" aria-label="Current session">
+      <p className="text-sm font-medium text-hero-muted">{s.label ?? "Focus time"}</p>
+      <p role="timer" aria-label={`Elapsed ${formatMinutes(elapsed)}`} className={`display mt-3 text-7xl font-semibold tabular-nums sm:text-8xl ${paused ? "text-hero-muted" : ""}`}>
         {formatClock(elapsed)}
       </p>
-      {/* Amber timer highlight: an underline that is solid while running, faint when paused (the label says which). */}
-      <span aria-hidden="true" className={`mx-auto mt-2 mb-4 block h-1 w-24 rounded-full ${paused ? "bg-sage" : "bg-highlight"}`} />
-      <p className="mb-6 inline-flex items-center gap-2 text-sm font-medium" aria-live="polite">
-        <span aria-hidden="true" className={`size-2 rounded-full ${paused ? "bg-muted" : "animate-pulse bg-highlight"}`} />
+      {/* Amber timer highlight: solid while running, a quiet track when paused (the label says which). */}
+      <span aria-hidden="true" className={`mx-auto mt-3 mb-5 block h-1.5 w-28 rounded-full ${paused ? "bg-hero-track" : "bg-highlight"}`} />
+      <p className="mb-7 inline-flex items-center gap-2 text-sm font-semibold" aria-live="polite">
+        <span aria-hidden="true" className={`size-2 rounded-full ${paused ? "bg-hero-muted" : "animate-pulse bg-highlight"}`} />
         {paused ? "Paused" : "Running"}
       </p>
 
-      {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="mx-auto mb-4 max-w-md rounded-xl bg-surface px-3 py-2 text-sm text-danger">{error}</p>}
 
       {!finishing ? (
         <div className="flex flex-wrap justify-center gap-2">
           {paused ? (
-            <button type="button" className="btn-primary min-w-28" disabled={action.isPending} onClick={() => run(action.mutateAsync({ id: s.id, action: "resume" }))}>
+            <button type="button" className="btn-hero-primary min-w-32" disabled={action.isPending} onClick={() => run(action.mutateAsync({ id: s.id, action: "resume" }))}>
               Resume
             </button>
           ) : (
-            <button type="button" className="btn-outline min-w-28" disabled={action.isPending} onClick={() => run(action.mutateAsync({ id: s.id, action: "pause" }))}>
+            <button type="button" className="btn-on-hero min-w-32" disabled={action.isPending} onClick={() => run(action.mutateAsync({ id: s.id, action: "pause" }))}>
               Pause
             </button>
           )}
-          <button type="button" className="btn-primary min-w-28" onClick={() => { setNote(s.note ?? ""); setFinishing(true); }}>
+          <button type="button" className="btn-hero-primary min-w-32" onClick={() => { setNote(s.note ?? ""); setFinishing(true); }}>
             Finish
           </button>
         </div>
@@ -89,14 +90,14 @@ function ActiveTimer() {
             run(action.mutateAsync({ id: s.id, action: "finish", note: note.trim() || null }).then(() => setFinishing(false)));
           }}
         >
-          <label htmlFor="finish-note" className="label">How did it go? <span className="font-normal text-muted">(optional)</span></label>
+          <label htmlFor="finish-note" className="mb-1 block text-sm font-medium text-hero-fg">How did it go? <span className="font-normal text-hero-muted">(optional)</span></label>
           <textarea id="finish-note" className="input min-h-20 py-2" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} autoFocus />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn-primary" disabled={action.isPending}>Save and finish</button>
-            <button type="button" className="btn-ghost" onClick={() => setFinishing(false)}>Back</button>
+            <button type="submit" className="btn-hero-primary" disabled={action.isPending}>Save and finish</button>
+            <button type="button" className="btn-on-hero" onClick={() => setFinishing(false)}>Back</button>
             <button
               type="button"
-              className="btn-ghost ml-auto text-danger"
+              className="btn-on-hero ml-auto"
               onClick={() => { if (confirm("Discard this session? Its time won't be saved.")) run(discard.mutateAsync(s.id)); }}
             >
               Discard

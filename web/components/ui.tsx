@@ -7,8 +7,8 @@ import type { Totals } from "@/lib/types";
 
 export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-3xl font-semibold text-text md:text-4xl">{title}</h1>
       <div className="flex items-center gap-2">
         {children}
         <InboxBell />
@@ -58,27 +58,31 @@ export function ProgressSummary({ totals, scope }: { totals: Totals; scope: "day
   else message = `${planned - done} to go. One at a time.`;
 
   return (
-    <section aria-label="Progress" className="card mb-5 p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-lg font-semibold">
-          {done} of {planned} planned done
-        </p>
+    // The screen's hero: forest card, cream type, amber progress on a deeper-forest track (4.8:1).
+    <section aria-label="Progress" className="hero mb-5 p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-hero-muted">{scope === "day" ? "Today's plan" : "This week's plan"}</p>
+          <p className="display mt-1 text-3xl font-semibold leading-tight">
+            {done} <span className="text-hero-muted">of</span> {planned} <span className="text-xl font-medium text-hero-muted">done</span>
+          </p>
+        </div>
         {bonus > 0 && (
           // Amber highlight with ink text (7:1); the "+N bonus" words carry the meaning.
-          <span className="rounded-full bg-highlight px-2.5 py-0.5 text-xs font-semibold text-highlight-ink">+{bonus} bonus</span>
+          <span className="mt-1 rounded-full bg-highlight px-2.5 py-1 text-xs font-semibold text-highlight-ink">+{bonus} bonus</span>
         )}
       </div>
       <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-sage"
+        className="mt-4 h-2.5 overflow-hidden rounded-full bg-hero-track"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={planned}
         aria-valuenow={done}
         aria-label={`${done} of ${planned} done`}
       >
-        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-highlight transition-all" style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-2 text-sm text-muted">{message}</p>
+      <p className="mt-3 text-sm text-hero-muted">{message}</p>
     </section>
   );
 }
@@ -87,7 +91,7 @@ export function Section({ title, children, aside }: { title: string; children: R
   return (
     <section className="mb-6" aria-label={title}>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{title}</h2>
+        <h2 className="section-label">{title}</h2>
         {aside}
       </div>
       {children}
@@ -113,7 +117,8 @@ export function CheckButton({ checked, onClick, label, disabled }: { checked: bo
       aria-pressed={checked}
       aria-label={label}
       className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-50 ${
-        checked ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface hover:border-accent"
+        // Unchecked ring uses the sage-forest step (3:1 on white, WCAG non-text contrast).
+        checked ? "border-accent bg-accent text-accent-fg" : "border-seq-2 bg-surface hover:border-accent hover:bg-sage/50"
       }`}
     >
       {checked && (
