@@ -40,5 +40,25 @@ public class EndpointTableTests
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/push/subscribe" && e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains("DELETE"));
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/internal/dispatch-notifications");
         Assert.True(endpoints.Count > 40);
+        var dispatchMethods = endpoints.Single(e => e.RoutePattern.RawText == "/api/internal/dispatch-notifications")
+            .Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods;
+        Assert.Equal(["GET", "POST"], dispatchMethods.Order());
+    }
+
+    [Theory]
+    [InlineData("secret", null, null, true, true)]        // header
+    [InlineData(null, "secret", null, true, true)]        // ?key= (host planned task)
+    [InlineData("wrong", null, null, false, true)]
+    [InlineData(null, "secre", null, false, true)]        // prefix must not match
+    [InlineData(null, null, null, false, true)]           // missing
+    [InlineData("secret", null, "", false, false)]        // no key configured → endpoint disabled
+    public void Dispatch_key_check(string? header, string? query, string? expectedOverride, bool ok, bool configured)
+    {
+        var ctx = new DefaultHttpContext();
+        if (header is not null) ctx.Request.Headers["X-Dispatch-Key"] = header;
+        if (query is not null) ctx.Request.QueryString = new QueryString("?key=" + query);
+
+        Assert.Equal(ok, Endpoints.DispatchKeyMatches(ctx, expectedOverride ?? "secret", out var isConfigured));
+        Assert.Equal(configured, isConfigured);
     }
 }

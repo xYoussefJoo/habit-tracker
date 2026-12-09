@@ -6,6 +6,8 @@ obj/
 TestResults/
 api/src/HabitTracker.Api/wwwroot/
 publish/
+# Data Protection keys written next to a locally run publish output (never commit keys)
+private/
 appsettings.Production.json
 appsettings.Local.json
 

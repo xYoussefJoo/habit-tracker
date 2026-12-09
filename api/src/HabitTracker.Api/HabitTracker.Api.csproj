@@ -12,6 +12,11 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Local-only settings and the template never go to the server; production config comes from environment variables. -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json;appsettings.Example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>

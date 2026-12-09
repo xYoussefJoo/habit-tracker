@@ -37,19 +37,28 @@ public static class Endpoints
         MapInsights(secured);
         MapNotifications(secured);
 
-        // Called every 1–5 minutes by an external scheduler. Secret header, no cookie, no antiforgery.
-        app.MapPost("/api/internal/dispatch-notifications", async (HttpContext ctx, IConfiguration config, NotificationEngine engine, CancellationToken ct) =>
-        {
-            var expected = config["Dispatch:Key"];
-            if (string.IsNullOrEmpty(expected)) return Results.NotFound();
-            var given = ctx.Request.Headers["X-Dispatch-Key"].ToString();
-            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(expected)))
-                return Results.Unauthorized();
+        // Called every 1–5 minutes by a scheduler. No cookie, no antiforgery; a secret key instead.
+        // POST + X-Dispatch-Key header (cron services), or GET + ?key= (MonsterASP.NET planned tasks only send GET).
+        app.MapMethods("/api/internal/dispatch-notifications", [HttpMethods.Get, HttpMethods.Post],
+            async (HttpContext ctx, IConfiguration config, NotificationEngine engine, CancellationToken ct) =>
+            {
+                if (!DispatchKeyMatches(ctx, config["Dispatch:Key"], out var configured))
+                    return configured ? Results.Unauthorized() : Results.NotFound();
 
-            var plan = await engine.PlanAllAsync(ct);
-            var dispatch = await engine.DispatchAsync(ct);
-            return Results.Ok(new { plan, dispatch });
-        }).DisableAntiforgery();
+                var plan = await engine.PlanAllAsync(ct);
+                var dispatch = await engine.DispatchAsync(ct);
+                return Results.Ok(new { plan, dispatch });
+            }).DisableAntiforgery();
+    }
+
+    /// <summary>Constant-time check of the dispatch key from the X-Dispatch-Key header or the ?key= query.</summary>
+    public static bool DispatchKeyMatches(HttpContext ctx, string? expected, out bool configured)
+    {
+        configured = !string.IsNullOrEmpty(expected);
+        if (!configured) return false;
+        var given = ctx.Request.Headers["X-Dispatch-Key"].ToString();
+        if (given.Length == 0) given = ctx.Request.Query["key"].ToString();
+        return given.Length > 0 && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(expected!));
     }
 
     private static void MapNotifications(RouteGroupBuilder g)

@@ -60,16 +60,19 @@ Without the Push keys, push is disabled: the "Enable notifications" button retur
 
 ## 2. Set up the external scheduler
 
-Have something call this every **1–5 minutes**:
+Have something call this every **1–5 minutes**, in either form:
 
 ```
 POST https://YOUR-DOMAIN/api/internal/dispatch-notifications
 X-Dispatch-Key: <your Dispatch__Key>
 ```
+```
+GET  https://YOUR-DOMAIN/api/internal/dispatch-notifications?key=<your Dispatch__Key>
+```
 
-The response is JSON, e.g. `{"plan":{"added":2,...},"dispatch":{"sent":1,...}}`. A wrong or missing key returns **401**.
+Prefer the header when the scheduler supports it, because URLs end up in access logs. The response is JSON, e.g. `{"plan":{"added":2,...},"dispatch":{"sent":1,...}}`. A wrong or missing key returns **401**.
 
-**Option A: the host's scheduled tasks.** If your MonsterASP.NET plan has a scheduler or cron feature, add an HTTP POST task with that header, every 5 minutes (or the shortest interval allowed).
+**Option A: MonsterASP.NET planned tasks (Premium).** Website → **Tasks** → URL with `?key=…` (their tasks only send GET), schedule `*/2 * * * *`. Full steps: `docs/DEPLOY.md` step 9.
 
 **Option B: a free external cron service** (for example cron-job.org):
 1. Create a job: URL as above, method **POST**, interval **every 5 minutes** (1 minute if allowed).

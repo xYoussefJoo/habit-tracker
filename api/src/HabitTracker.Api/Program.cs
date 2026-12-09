@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using HabitTracker.Api;
 using HabitTracker.Application;
 using HabitTracker.Infrastructure;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
 // One-off helper: `dotnet HabitTracker.Api.dll generate-vapid-keys` prints a new key pair and exits.
@@ -20,6 +21,14 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
+// Data Protection keys encrypt the auth and antiforgery cookies. On shared IIS hosting there is no user
+// profile, so the default keys live only in memory and every restart would sign you out. Persist them
+// outside the deployed files (MonsterASP.NET: the site's "private" folder, untouched by deploys).
+var keysPath = builder.Configuration["DataProtection:KeysPath"]
+    ?? (builder.Environment.IsDevelopment() ? null : Path.Combine(builder.Environment.ContentRootPath, "..", "private", "keys"));
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Daymark");
+if (keysPath is not null) dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
 builder.Services.ConfigureApplicationCookie(o =>

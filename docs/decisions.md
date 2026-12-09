@@ -110,6 +110,14 @@ Choices made where the build prompt didn't specify, or where it conflicted with 
 74. **Calendar ramp rebuilt from forest** and re-validated (light `#A0BDAB→#315C47`, dark `#375745→#8CC4A5`).
 75. **Icons are rendered from the SVG mark** (master, maskable, Apple, badge) with headless Chrome. `favicon.ico` replaces the create-next-app default. The old `make-icons.mjs` was removed so it can't overwrite the brand icons.
 
+## Phase 6: deployment (2026-12-09)
+
+76. **Data Protection keys are persisted** to `../private/keys` (the MonsterASP.NET site's persistent `private` folder, untouched by deploys) outside Development. Override with `DataProtection__KeysPath`. Without this, shared IIS keeps the keys in memory only, so every restart or idle sleep would sign you out and break antiforgery. Verified locally: the same cookie still works after restarting a Production build.
+77. **The dispatch endpoint also accepts `GET ?key=`**, because MonsterASP.NET planned tasks only send GET. POST with the header is still preferred (it keeps the key out of logs). Both use the same constant-time check, and a prefix of the key is rejected.
+78. **`appsettings.Development.json` and `appsettings.Example.json` are not published.** Production config comes only from Control Panel environment variables.
+79. **Plan guidance:** Free works for one person (external cron + manual `.bak`). Premium adds a custom domain, self-service HTTPS, planned tasks and automatic backups. On Free, HTTPS is activated by support after the first deploy, and the app needs HTTPS before you can sign in.
+80. **Upload method:** SFTP with `app_offline.htm` for updates (works without Visual Studio). Visual Studio Web Deploy is documented as an alternative: run `build.ps1 -SkipPublish` first, and leave the EF migrations section empty (the app migrates on startup).
+
 ## Later ideas
 - Week view: let the page grow wider than the reading width on large screens so the 7 columns have more room.
 - CSV import (for example, history exported from Notion as CSV).
