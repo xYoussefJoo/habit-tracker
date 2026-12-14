@@ -19,6 +19,9 @@ web/out/
 .env*
 !.env.example
 
+# Agent workflow
+.wt/
+
 # OS / editors
 .DS_Store
 Thumbs.db
