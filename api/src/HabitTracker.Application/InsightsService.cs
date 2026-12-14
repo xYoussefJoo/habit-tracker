@@ -19,6 +19,12 @@ public sealed record RateDto(int Days, int Planned, int Done);
 
 public sealed record TrendsDto(DateOnly Today, IReadOnlyList<TrendDayDto> Days, RateDto Last7, RateDto Last30);
 
+public sealed record HabitStandingDto(
+    Guid HabitId, string Title, Guid? AreaId, string? AreaColor, bool IsFlexible,
+    int Planned, int Done, int? Rate, int CurrentStreak, int FocusMinutes);
+
+public sealed record HabitStandingsDto(DateOnly From, DateOnly To, int RangeDays, IReadOnlyList<HabitStandingDto> Habits);
+
 public sealed class InsightsService(IAppDbContext db, UserContext me, IClock clock)
 {
     private sealed record DayStat(DateOnly Date, DayTotals Totals, DayTotals HabitTotals, int FocusMinutes);
@@ -82,6 +88,114 @@ public sealed class InsightsService(IAppDbContext db, UserContext me, IClock clo
         var shown = days.Where(d => d.Date > today.AddDays(-rangeDays))
             .Select(d => new TrendDayDto(d.Date, d.Totals, d.HabitTotals, d.FocusMinutes)).ToList();
         return new TrendsDto(today, shown, Rate(7), Rate(30));
+    }
+
+    /// <summary>Ranking of the habits the user is strongest at over a range ending today.</summary>
+    public async Task<HabitStandingsDto> HabitStandingsAsync(int rangeDays, CancellationToken ct)
+    {
+        if (rangeDays is < 1 or > 365) throw ValidationException.For("range", "Range must be between 1d and 365d.");
+        var today = await me.TodayAsync(ct);
+        var from = today.AddDays(-(rangeDays - 1));
+        var settings = await me.SettingsAsync(ct);
+
+        // Entries are not windowed: a streak can reach back further than the reported range.
+        var habits = await db.Habits.AsNoTracking().Include(h => h.Schedules)
+            .Include(h => h.Entries.Where(e => e.LocalDate <= today))
+            .Where(h => h.UserId == me.UserId).ToListAsync(ct);
+        var sessions = await db.FocusSessions.AsNoTracking().Include(s => s.Segments)
+            .Where(s => s.UserId == me.UserId && s.LocalDate >= from && s.LocalDate <= today && s.HabitId != null).ToListAsync(ct);
+        var areas = await db.Areas.AsNoTracking().Where(a => a.UserId == me.UserId).ToListAsync(ct);
+
+        var now = clock.UtcNow;
+        var areaById = areas.ToDictionary(a => a.Id);
+        var focusByHabit = sessions.GroupBy(s => s.HabitId!.Value)
+            .ToDictionary(g => g.Key, g => (int)Math.Round(g.Sum(s => SessionMath.Duration(s.Segments, now).TotalMinutes)));
+
+        var weeks = new List<DateOnly>();
+        for (var week = LocalDay.WeekStart(from, settings.WeekStartsOn); week <= today; week = week.AddDays(7)) weeks.Add(week);
+
+        var standings = new List<HabitStandingDto>();
+        foreach (var habit in habits)
+        {
+            var byDate = habit.Entries.ToDictionary(e => e.LocalDate);
+            var isFlexible = habit.Schedules.Any(s => s.Type == ScheduleType.TimesPerWeek);
+            int planned = 0, done = 0;
+
+            if (isFlexible)
+            {
+                foreach (var week in weeks)
+                {
+                    if (ScheduleRules.WeeklyTarget(habit, week) is not { } target) continue;
+                    planned += target;
+                    var weekEnd = week.AddDays(6);
+                    done += byDate.Values.Count(e => e.Status == EntryStatus.Done
+                        && e.LocalDate >= week && e.LocalDate <= weekEnd && e.LocalDate >= from && e.LocalDate <= today);
+                }
+            }
+            else
+            {
+                for (var date = from; date <= today; date = date.AddDays(1))
+                {
+                    if (!ScheduleRules.IsPlannedOn(habit, date, settings.WorkDays)) continue;
+                    byDate.TryGetValue(date, out var entry);
+                    if (entry?.Status == EntryStatus.Skipped) continue;
+                    planned++;
+                    if (entry?.Status == EntryStatus.Done) done++;
+                }
+            }
+
+            if (planned == 0 && done == 0) continue;
+
+            var rate = planned == 0 ? (int?)null : Math.Min(100, (int)Math.Round(100.0 * done / planned));
+            var streak = isFlexible ? 0 : CurrentStreak(habit, byDate, today, settings.WorkDays);
+            var areaColor = habit.AreaId is { } areaId && areaById.TryGetValue(areaId, out var area) ? area.Color : null;
+
+            standings.Add(new HabitStandingDto(habit.Id, habit.Title, habit.AreaId, areaColor, isFlexible,
+                planned, done, rate, streak, focusByHabit.GetValueOrDefault(habit.Id)));
+        }
+
+        var ordered = standings
+            .OrderByDescending(s => s.Rate ?? int.MinValue)
+            .ThenByDescending(s => s.Done)
+            .ThenByDescending(s => s.FocusMinutes)
+            .ThenBy(s => s.Title, StringComparer.Ordinal)
+            .ToList();
+        return new HabitStandingsDto(from, today, rangeDays, ordered);
+    }
+
+    /// <summary>
+    /// Consecutive planned days with Done, walking back from today. Unplanned or Skipped days do not break it;
+    /// a planned day without Done does. Today with no entry yet is a grace day.
+    /// </summary>
+    private static int CurrentStreak(Habit habit, IReadOnlyDictionary<DateOnly, HabitEntry> entries, DateOnly today, WeekDays workDays)
+    {
+        if (habit.Schedules.Count == 0) return 0;
+        var earliest = habit.Schedules.Min(s => s.EffectiveFrom);
+        var streak = 0;
+        var todayGrace = true;
+
+        for (var date = today; date >= earliest; date = date.AddDays(-1))
+        {
+            entries.TryGetValue(date, out var entry);
+            if (entry?.Status == EntryStatus.Skipped || !ScheduleRules.IsPlannedOn(habit, date, workDays))
+            {
+                todayGrace = false;
+                continue;
+            }
+            if (entry?.Status == EntryStatus.Done)
+            {
+                streak++;
+                todayGrace = false;
+                continue;
+            }
+            if (todayGrace && entry is null)
+            {
+                todayGrace = false;
+                continue;
+            }
+            break;
+        }
+        return streak;
     }
 
     public static int ParseRange(string? range)

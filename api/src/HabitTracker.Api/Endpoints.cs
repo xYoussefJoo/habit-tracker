@@ -113,6 +113,8 @@ public static class Endpoints
             Results.Ok(await s.SummaryAsync(from, to, groupBy ?? FocusGroupBy.Habit, ct)));
         g.MapGet("/insights/trends", async (string? range, InsightsService s, CancellationToken ct) =>
             Results.Ok(await s.TrendsAsync(InsightsService.ParseRange(range), ct)));
+        g.MapGet("/insights/habits", async (string? range, InsightsService s, CancellationToken ct) =>
+            Results.Ok(await s.HabitStandingsAsync(InsightsService.ParseRange(range), ct)));
 
         g.MapGet("/export", async (string? format, ExportService s, UserContext me, CancellationToken ct) =>
         {
