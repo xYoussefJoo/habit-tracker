@@ -61,6 +61,20 @@ Orchestrator owns `contracts/`, `.agent/`, root config, merges, and final verifi
 Merge `agent/backend` then `agent/frontend` into `main`; rerun both gates at root; live smoke
 `GET /api/insights/habits?range=30d` when SQL Server is available; record results here; clean worktrees.
 
+### Results — 2026-12-14
+
+- FE (agy): commit `53886dc` on `agent/frontend`; `npm test` 33/33, `npm run lint` clean,
+  `npm run build` 14 static pages. Merged as `e6d089d`.
+- BE (Codex timed out on repeated "Reconnecting..." with zero edits; OpenCode fallback per owner):
+  commit `4af9d65` on `agent/backend`; `dotnet test` 96/96 (Domain 24, Application 72),
+  `dotnet build` 0 warnings/0 errors. Merged as `72adad8`.
+- Contract alignment: TS `HabitStanding`/`HabitStandings` mirror the C# DTOs field-for-field.
+- Root gates: API 96/96 + clean build; web 33/33, lint clean, build 14 pages.
+- Live smoke (SQL Server `HabitTracker_Dev`, `Auth:Disabled`): `/api/health` 200 `database:ok`;
+  `GET /api/insights/habits?range=30d` 200 ordered by rate desc/done/focus/title
+  (Meditate 60%, Sport 17% flexible, Study session 0% 701min, Read 0%); `range=400d` → 400.
+- Worktrees `frontend`/`backend` removed after merge.
+
 ## Known caveats
 
 - Auth is intentionally disabled (`appsettings.json`) for the owner's single-user deployment.
