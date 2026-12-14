@@ -9,6 +9,7 @@ import type {
   FocusGroupBy,
   Habit,
   HabitInput,
+  HabitStandings,
   Inbox,
   IsoDate,
   Me,
@@ -167,6 +168,12 @@ export const useSummary = (from: IsoDate, to: IsoDate, groupBy: FocusGroupBy) =>
 
 export const useTrends = (rangeDays: number) =>
   useQuery({ queryKey: ["insights", "trends", rangeDays], queryFn: () => api<Trends>(`/insights/trends?range=${rangeDays}d`) });
+
+export const useHabitStandings = (rangeDays: number) =>
+  useQuery({
+    queryKey: ["insights", "habits", rangeDays],
+    queryFn: () => api<HabitStandings>(`/insights/habits?range=${rangeDays}d`),
+  });
 
 // ---------- Focus sessions ----------
 
