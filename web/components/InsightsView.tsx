@@ -2,11 +2,23 @@
 
 import { useState } from "react";
 import { addDays, DAY_NAMES, dayOfWeek, formatDay, weekStart as weekStartOf } from "@/lib/dates";
-import { calendarLevel, dayLabel, percent, rateMessage, type CalendarLevel } from "@/lib/insights";
-import { useSettings, useSummary, useTrends } from "@/lib/queries";
+import {
+  calendarLevel,
+  dayLabel,
+  percent,
+  rankLabel,
+  rateMessage,
+  standingCompletionLabel,
+  standingRateLabel,
+  standingsRangeDays,
+  standingsSummary,
+  streakLabel,
+  type CalendarLevel,
+} from "@/lib/insights";
+import { useAreas, useHabitStandings, useSettings, useSummary, useTrends } from "@/lib/queries";
 import { orderedDays, shortDay } from "@/lib/schedule";
 import { formatMinutes } from "@/lib/timer";
-import type { DayName, FocusGroup, FocusGroupBy, IsoDate, Rate, TrendDay } from "@/lib/types";
+import type { Area, DayName, FocusGroup, FocusGroupBy, HabitStanding, IsoDate, Rate, TrendDay } from "@/lib/types";
 import { LoadState, PageHeader, Section } from "./ui";
 
 type RangeKey = "week" | "30d";
@@ -66,6 +78,8 @@ export function InsightsView() {
         <RateTile rate={t.last30} title="Last 30 days" unit="month" />
       </div>
 
+      <BestHabits rangeDays={standingsRangeDays(range)} />
+
       <FocusBreakdown from={from} to={to} groupBy={groupBy} />
 
       <DailyFocus days={daysInRange(t.days, from, to)} today={t.today} />
@@ -106,7 +120,7 @@ function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className="rounded-lg px-3 py-1.5 text-sm text-muted aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-text aria-checked:shadow-sm"
+          className="rounded-lg px-3 py-1.5 text-sm text-muted motion-safe:transition-colors aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-text aria-checked:shadow-sm"
         >
           {o.label}
         </button>
@@ -119,10 +133,10 @@ function Segmented<T extends string>({
 
 function Tile({ title, value, sub }: { title: string; value: string; sub: string }) {
   return (
-    <section className="card p-4" aria-label={title}>
+    <section className="card p-4 sm:p-5" aria-label={title}>
       <h2 className="section-label">{title}</h2>
-      <p className="display mt-2 text-3xl font-semibold tabular-nums text-accent">{value}</p>
-      <p className="mt-1 text-sm text-muted">{sub}</p>
+      <p className="display mt-2 text-2xl font-semibold leading-tight tabular-nums text-accent sm:text-3xl">{value}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-muted">{sub}</p>
     </section>
   );
 }
@@ -153,6 +167,156 @@ function RangeTile({ from, to, groupBy, label }: { from: IsoDate; to: IsoDate; g
 function RateTile({ rate, title, unit }: { rate: Rate; title: string; unit: "week" | "month" }) {
   const pct = percent(rate.done, rate.planned);
   return <Tile title={`${title} (complete days)`} value={pct === null ? "–" : `${pct}%`} sub={rateMessage(rate, unit)} />;
+}
+
+// ---------- Best habits: top-3 podium + accessible full ranking ----------
+
+function BestHabits({ rangeDays }: { rangeDays: 7 | 30 }) {
+  const standings = useHabitStandings(rangeDays);
+  const areas = useAreas();
+  const areaById = new Map(areas.data?.map((a) => [a.id, a]));
+  const habits = standings.data?.habits ?? [];
+  const top = habits.slice(0, 3);
+  const podiumCols = top.length === 1 ? "sm:grid-cols-1" : top.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
+
+  return (
+    <Section
+      title="Habits you're strongest at"
+      aside={<span className="text-xs text-muted">Last {rangeDays} days</span>}
+    >
+      {!standings.data ? (
+        <LoadState isPending={standings.isPending} error={standings.error} />
+      ) : habits.length === 0 ? (
+        <div className="card p-5">
+          <p className="text-sm font-medium text-text">Nothing planned yet</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">{standingsSummary([], rangeDays)}</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm text-muted">{standingsSummary(habits, rangeDays)}</p>
+
+          <div className={`grid gap-3 ${podiumCols}`} role="list" aria-label="Top three habits">
+            {top.map((h, i) => (
+              <PodiumCard
+                key={h.habitId}
+                habit={h}
+                rank={i + 1}
+                area={h.areaId ? areaById.get(h.areaId) : undefined}
+              />
+            ))}
+          </div>
+
+          <div className="card p-4 sm:p-5">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted">Full ranking</p>
+            <ol className="divide-y divide-border" aria-label="Full habit ranking">
+              {habits.map((h, i) => (
+                <StandingRow
+                  key={h.habitId}
+                  habit={h}
+                  rank={i + 1}
+                  area={h.areaId ? areaById.get(h.areaId) : undefined}
+                />
+              ))}
+            </ol>
+          </div>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function AreaTag({ area, color }: { area?: Area; color: string | null }) {
+  const dotColor = color ?? area?.color ?? null;
+  const name = area?.name;
+  if (!name && !dotColor) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+      {dotColor && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: dotColor }} />}
+      <span>{name ?? "Area"}</span>
+    </span>
+  );
+}
+
+function PodiumCard({ habit, rank, area }: { habit: HabitStanding; rank: number; area?: Area }) {
+  const streak = streakLabel(habit);
+  return (
+    <article
+      role="listitem"
+      className={`card flex flex-col justify-between p-4 ${rank === 1 ? "border-accent/40" : ""}`}
+    >
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              rank === 1 ? "bg-highlight text-highlight-ink" : "bg-sage text-text"
+            }`}
+          >
+            {rankLabel(rank)}
+          </span>
+          {habit.isFlexible && (
+            <span className="rounded-full bg-sage px-2.5 py-0.5 text-xs font-medium text-text">
+              Weekly goal
+            </span>
+          )}
+        </div>
+
+        <h3 className="mt-3 text-base font-semibold leading-snug text-text">{habit.title}</h3>
+
+        {(habit.areaId || habit.areaColor) && (
+          <div className="mt-1">
+            <AreaTag area={area} color={habit.areaColor} />
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 border-t border-border pt-3">
+        <p className="display text-3xl font-semibold tabular-nums text-accent">{standingRateLabel(habit.rate)}</p>
+        <p className="mt-1 text-sm tabular-nums text-muted">
+          {standingCompletionLabel(habit)}
+          {streak && <span> · {streak}</span>}
+        </p>
+        {habit.focusMinutes > 0 && (
+          <p className="mt-0.5 text-xs tabular-nums text-muted">{formatMinutes(habit.focusMinutes * 60)} focus</p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function StandingRow({ habit, rank, area }: { habit: HabitStanding; rank: number; area?: Area }) {
+  const streak = streakLabel(habit);
+  const pct = habit.rate ?? 0;
+  const subParts = [streak, habit.focusMinutes > 0 ? `${formatMinutes(habit.focusMinutes * 60)} focus` : null].filter(Boolean);
+
+  return (
+    <li className="py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted">{rankLabel(rank)}</span>
+          <span className="truncate font-medium text-text">{habit.title}</span>
+          {habit.isFlexible && (
+            <span className="rounded-full bg-sage px-2 py-0.5 text-xs font-medium text-text">Weekly goal</span>
+          )}
+          {(habit.areaId || habit.areaColor) && <AreaTag area={area} color={habit.areaColor} />}
+        </div>
+        <div className="ml-auto flex items-baseline gap-2 tabular-nums">
+          <span className="text-sm font-semibold text-text">{standingRateLabel(habit.rate)}</span>
+          <span className="text-xs text-muted">{standingCompletionLabel(habit)}</span>
+        </div>
+      </div>
+
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-sage" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-300"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {subParts.length > 0 && (
+        <p className="mt-1.5 text-xs tabular-nums text-muted">{subParts.join(" · ")}</p>
+      )}
+    </li>
+  );
 }
 
 // ---------- Focus by habit / task / area: one-hue horizontal bars ----------

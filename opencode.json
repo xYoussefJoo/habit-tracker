@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "agentic-bridge": {
+      "type": "local",
+      "command": [
+        "node",
+        "C:/Users/Youssef Gamal/agentic-workflow/mcp-bridge/dist/index.js"
+      ],
+      "enabled": true,
+      "environment": {
+        "WORKFLOW_ROOT": "D:/New_Desktop/habit-tracker",
+        "FRONTEND_DIR": "web/",
+        "BACKEND_DIR": "api/",
+        "CONTRACTS_DIR": "contracts"
+      }
+    }
+  }
+}

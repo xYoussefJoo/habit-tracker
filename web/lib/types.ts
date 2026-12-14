@@ -227,6 +227,26 @@ export interface Trends {
   last30: Rate;
 }
 
+export interface HabitStanding {
+  habitId: string;
+  title: string;
+  areaId: string | null;
+  areaColor: string | null;
+  isFlexible: boolean;
+  planned: number;
+  done: number;
+  rate: number | null;
+  currentStreak: number;
+  focusMinutes: number;
+}
+
+export interface HabitStandings {
+  from: IsoDate;
+  to: IsoDate;
+  rangeDays: number;
+  habits: HabitStanding[];
+}
+
 export interface InboxItem {
   id: string;
   title: string;
